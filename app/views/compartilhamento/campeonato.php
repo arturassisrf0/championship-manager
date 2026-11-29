@@ -19,9 +19,9 @@
         </div></section>
 
         <?php if (($campeonato['formato'] ?? '') !== 'MATA_MATA') require __DIR__ . '/classificacao.php'; ?>
-        <section class="public-card mt-4"><h2 class="h3">Rodadas e resultados</h2>
+        <section class="public-card mt-4" id="rodadas"><h2 class="h3">Rodadas e resultados</h2>
             <?php if ($rodadas === []): ?><p class="text-secondary mb-0">As rodadas ainda não foram divulgadas.</p><?php endif; ?>
-            <?php foreach ($rodadas as $rodada): ?><div class="public-round"><h3 class="h5"><?php if ($rodada['fase'] === 'GRUPOS'): ?>Grupo <?= htmlspecialchars($rodada['grupo'], ENT_QUOTES, 'UTF-8') ?> · Rodada <?= (int)$rodada['etapa'] ?><?php elseif ($rodada['fase'] === 'MATA_MATA'): ?>Mata-mata · <?= count($rodada['partidas']) === 1 ? 'Final' : 'Etapa ' . (int)$rodada['etapa'] ?><?php else: ?>Rodada <?= (int)$rodada['numero'] ?><?php endif; ?></h3>
+            <?php foreach ($rodadas as $rodada): ?><div class="public-round" id="rodada-<?= (int)$rodada['id'] ?>"><h3 class="h5"><?php if ($rodada['fase'] === 'GRUPOS'): ?>Grupo <?= htmlspecialchars($rodada['grupo'], ENT_QUOTES, 'UTF-8') ?> · Rodada <?= (int)$rodada['etapa'] ?><?php elseif ($rodada['fase'] === 'MATA_MATA'): ?>Mata-mata · <?= count($rodada['partidas']) === 1 ? 'Final' : 'Etapa ' . (int)$rodada['etapa'] ?><?php else: ?>Rodada <?= (int)$rodada['numero'] ?><?php endif; ?></h3>
                 <?php if ($rodada['partidas'] === []): ?><p class="text-secondary">Partidas ainda não definidas.</p><?php endif; ?>
                 <?php foreach ($rodada['partidas'] as $partida): ?><article class="public-match">
                     <div class="public-team"><?php if ($partida['imagem_mandante']): ?><img src="<?= htmlspecialchars($partida['imagem_mandante'], ENT_QUOTES, 'UTF-8') ?>" alt="" referrerpolicy="no-referrer"><?php endif; ?><span><?= htmlspecialchars($partida['time_mandante'], ENT_QUOTES, 'UTF-8') ?></span></div>
