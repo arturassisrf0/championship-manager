@@ -27,7 +27,7 @@ class PartidasController extends BaseCampeonatoController
             !$match || (int) $match['id_campeonato'] !== $cid || $home === false || $away === false || $home === $away || !$dateObj || $dateObj->format('Y-m-d\TH:i') !== $date
             || !(new PartidasModel())->atualizarDados($pid, (int) $_SESSION['usuario_id'], $home, $away, $dateObj->format('Y-m-d H:i:s'))
         )
-            $this->voltarComErro($cid, 'Confira os times e a data da partida. Só partidas agendadas podem ser editadas.');
+            $this->voltarComErro($cid, 'Confira a data e o horário da partida. Só partidas agendadas podem ser editadas.');
         $_SESSION['sucesso_gerenciamento'] = 'Partida atualizada.';
         header('Location: ' . BASE_URL . '/campeonatos/' . $cid . '/gerenciar#rodadas');
         exit;

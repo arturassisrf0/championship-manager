@@ -10,6 +10,7 @@ Este guia cobre os métodos PHP nomeados da aplicação e as funções JavaScrip
 |---|---|
 | `campeonato(string $token)` | Exibe a página pública do campeonato identificado pelo token. |
 | `televisao(string $token)` | Exibe a página pública de acompanhamento em formato de televisão. |
+| `televisaoPartida(string $token, string $idPartida)` | Confere se a partida pertence ao campeonato do token e exibe seu telão exclusivo. |
 | `sumula(string $token)` | Valida o link público da súmula e exibe a partida, atletas e eventos. |
 | `adicionarEventoSumula(string $token)` | Valida o formulário público e registra um evento na súmula. |
 | `dadosCampeonato(string $token)` | Busca e prepara campeonato, times, rodadas, partidas, classificação e campeão para as páginas públicas. |
@@ -109,6 +110,7 @@ Este guia cobre os métodos PHP nomeados da aplicação e as funções JavaScrip
 | `updateTeamIdentity(string $idCampeonato, string $idTime)` | Atualiza o nome e a imagem de um time pertencente ao campeonato. |
 | `excluirTime(string $idCampeonato, string $idTime)` | Exclui um time do campeonato quando as regras permitem. |
 | `atualizarAtleta(string $idCampeonato, string $idTime, string $idAtleta)` | Valida e atualiza os dados de um atleta vinculado ao time. |
+| `adicionarAtleta(string $idCampeonato, string $idTime)` | Valida CSRF, propriedade do campeonato e dados do atleta antes de incluí-lo no elenco. |
 | `excluirAtleta(string $idCampeonato, string $idTime, string $idAtleta)` | Remove um atleta se ele não estiver associado a eventos de súmula. |
 | `voltarComErroTime(int $id, string $mensagem)` | Armazena o erro e os dados submetidos antes de voltar ao formulário do time. |
 
@@ -214,6 +216,7 @@ Este guia cobre os métodos PHP nomeados da aplicação e as funções JavaScrip
 | Função e parâmetros | O que faz |
 |---|---|
 | `atualizarAtleta(int $idTime, int $idAtleta, string $nome, int $numero, string $posicao)` | Atualiza os dados do atleta vinculado ao time. |
+| `adicionarAtleta(int $idTime, string $nome, int $numero, string $posicao)` | Cria o atleta e seu vínculo com o time em uma transação. |
 | `excluirAtleta(int $idTime, int $idAtleta)` | Exclui atleta e vínculo se ele não possuir eventos registrados. |
 | `excluirTime(int $idTime, int $idCampeonato)` | Exclui o time e seus atletas quando não há partidas associadas. |
 | `atualizarIdentidade(int $idTime, int $idCampeonato, string $nome, string $imagemUrl)` | Atualiza nome e imagem do time dentro do campeonato. |
@@ -234,6 +237,15 @@ Este guia cobre os métodos PHP nomeados da aplicação e as funções JavaScrip
 | `AtualizarSenha(string $email, string $novaSenha)` | Atualiza a senha e marca como usados os tokens do usuário. |
 
 ## `app/views/` e `public/assets/js/`
+
+### Views de gerenciamento e compartilhamento
+
+| Arquivo | O que exibe ou permite |
+|---|---|
+| `app/views/campeonatos/gerenciar.php` | Permite editar partidas agendadas, identidade de times e atletas; adicionar ou remover atletas e excluir times quando permitido. |
+| `app/views/compartilhamento/campeonato.php` | Exibe partidas e links para abrir o telão individual de cada uma. |
+| `app/views/compartilhamento/televisao.php` | Exibe o telão geral, com placares e escudos proporcionais na agenda. |
+| `app/views/compartilhamento/televisao-partida.php` | Exibe placar, escudos, status, horário e eventos de uma única partida. |
 
 ### `public/assets/js/app.js`
 

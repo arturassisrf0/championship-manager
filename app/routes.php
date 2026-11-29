@@ -32,6 +32,7 @@ $router->post('/campeonatos/{id}/excluir', [CampeonatosController::class, 'exclu
 $router->post('/campeonatos/{id}/finalizar', [CampeonatosController::class, 'finalizarCampeonato']);
 $router->post('/campeonatos/{idCampeonato}/times/{idTime}/excluir', [TimesController::class, 'excluirTime']);
 $router->post('/campeonatos/{idCampeonato}/times/{idTime}/atletas/{idAtleta}', [TimesController::class, 'atualizarAtleta']);
+$router->post('/campeonatos/{idCampeonato}/times/{idTime}/atletas', [TimesController::class, 'adicionarAtleta']);
 $router->post('/campeonatos/{idCampeonato}/times/{idTime}/atletas/{idAtleta}/excluir', [TimesController::class, 'excluirAtleta']);
 $router->post('/campeonatos/{id}/rodadas', [RodadasController::class, 'createRound']);
 $router->post('/campeonatos/{id}/rodadas/excluir', [RodadasController::class, 'excluirRodadas']);

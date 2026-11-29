@@ -7,6 +7,44 @@ use PDOException;
 
 class TimesModel
 {
+    public function adicionarAtleta(int $idTime, string $nome, int $numero, string $posicao): bool
+    {
+        global $pdo;
+        try {
+            $pdo->beginTransaction();
+            $time = $pdo->prepare('SELECT id FROM tb_times WHERE id = :time FOR UPDATE');
+            $time->execute([':time' => $idTime]);
+            if ($time->fetchColumn() === false) {
+                $pdo->rollBack();
+                return false;
+            }
+
+            $atleta = $pdo->prepare('INSERT INTO tb_atletas (nome) VALUES (:nome) RETURNING id');
+            $atleta->execute([':nome' => $nome]);
+            $idAtleta = (int) $atleta->fetchColumn();
+
+            $vinculo = $pdo->prepare(
+                'INSERT INTO tb_time_atletas (id_time, id_atleta, numero, posicao)
+                 VALUES (:time, :atleta, :numero, :posicao)'
+            );
+            $vinculo->execute([
+                ':time' => $idTime,
+                ':atleta' => $idAtleta,
+                ':numero' => $numero,
+                ':posicao' => $posicao,
+            ]);
+
+            $pdo->commit();
+            return true;
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('Erro ao adicionar atleta ao time: ' . $e->getMessage());
+            return false;
+        }
+    }
+
     public function atualizarAtleta(int $idTime,int $idAtleta,string $nome,int $numero,string $posicao): bool
     {
         global $pdo;

@@ -11,12 +11,22 @@ class PartidasModel
     {
         global $pdo;
         try {
-            $stmt=$pdo->prepare("UPDATE tb_partidas p SET id_time_mandante=:mandante,id_time_visitante=:visitante,data_hora=:data
+            $stmt=$pdo->prepare("UPDATE tb_partidas p SET id_time_mandante=:mandante_update,id_time_visitante=:visitante_update,data_hora=:data
                 FROM tb_rodadas r JOIN tb_campeonatos c ON c.id=r.id_campeonato
-                JOIN tb_times tm ON tm.id=:mandante AND tm.id_campeonato=c.id
-                JOIN tb_times tv ON tv.id=:visitante AND tv.id_campeonato=c.id
-                WHERE p.id_rodada=r.id AND p.id=:partida AND c.id_organizador=:organizador AND p.status='AGENDADA' AND :mandante<>:visitante");
-            $stmt->execute([':mandante'=>$idMandante,':visitante'=>$idVisitante,':data'=>$dataHora,':partida'=>$idPartida,':organizador'=>$idOrganizador]);
+                JOIN tb_times tm ON tm.id=:mandante_check AND tm.id_campeonato=c.id
+                JOIN tb_times tv ON tv.id=:visitante_check AND tv.id_campeonato=c.id
+                WHERE p.id_rodada=r.id AND p.id=:partida AND c.id_organizador=:organizador AND p.status='AGENDADA' AND :mandante_compare<>:visitante_compare");
+            $stmt->execute([
+                ':mandante_update' => $idMandante,
+                ':visitante_update' => $idVisitante,
+                ':data' => $dataHora,
+                ':mandante_check' => $idMandante,
+                ':visitante_check' => $idVisitante,
+                ':partida' => $idPartida,
+                ':organizador' => $idOrganizador,
+                ':mandante_compare' => $idMandante,
+                ':visitante_compare' => $idVisitante,
+            ]);
             return $stmt->rowCount()===1;
         } catch (PDOException $e) { error_log('Erro ao editar partida: '.$e->getMessage()); return false; }
     }

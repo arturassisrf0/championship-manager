@@ -98,13 +98,52 @@
                                     <p class="small text-secondary mt-3 mb-0">Nenhum atleta cadastrado.</p>
                                 <?php else: ?>
                                     <?php foreach ($time['atletas'] as $atleta): ?>
-                                        <div class="team-player d-flex justify-content-between gap-2 small">
-                                            <span><?= (int) $atleta['numero'] ?> · <?= htmlspecialchars($atleta['nome'], ENT_QUOTES, 'UTF-8') ?></span>
-                                            <span class="text-secondary"><?= htmlspecialchars($atleta['posicao'], ENT_QUOTES, 'UTF-8') ?></span>
+                                        <div class="team-player d-flex flex-wrap justify-content-between align-items-start gap-2 small">
+                                            <span><?= (int) $atleta['numero'] ?> · <?= htmlspecialchars($atleta['nome'], ENT_QUOTES, 'UTF-8') ?> <span class="text-secondary">· <?= htmlspecialchars($atleta['posicao'], ENT_QUOTES, 'UTF-8') ?></span></span>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <details>
+                                                    <summary class="btn btn-sm btn-outline-secondary">Editar atleta</summary>
+                                                    <form class="mt-2" method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/times/<?= (int)$time['id'] ?>/atletas/<?= (int)$atleta['id'] ?>">
+                                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                                        <label class="form-label" for="nome-atleta-<?= (int)$atleta['id'] ?>">Nome</label>
+                                                        <input class="form-control form-control-sm mb-2" id="nome-atleta-<?= (int)$atleta['id'] ?>" name="nome" maxlength="255" value="<?= htmlspecialchars($atleta['nome'], ENT_QUOTES, 'UTF-8') ?>" required>
+                                                        <label class="form-label" for="numero-atleta-<?= (int)$atleta['id'] ?>">Número</label>
+                                                        <input class="form-control form-control-sm mb-2" id="numero-atleta-<?= (int)$atleta['id'] ?>" name="numero" type="number" min="1" max="99" value="<?= (int)$atleta['numero'] ?>" required>
+                                                        <label class="form-label" for="posicao-atleta-<?= (int)$atleta['id'] ?>">Posição</label>
+                                                        <select class="form-select form-select-sm mb-2" id="posicao-atleta-<?= (int)$atleta['id'] ?>" name="posicao" required>
+                                                            <?php foreach (['Goleiro', 'Fixo', 'Ala', 'Pivô'] as $posicao): ?><option value="<?= htmlspecialchars($posicao, ENT_QUOTES, 'UTF-8') ?>" <?= $atleta['posicao'] === $posicao ? 'selected' : '' ?>><?= htmlspecialchars($posicao, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?>
+                                                        </select>
+                                                        <button class="btn btn-sm btn-primary" type="submit">Salvar atleta</button>
+                                                    </form>
+                                                </details>
+                                                <form method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/times/<?= (int)$time['id'] ?>/atletas/<?= (int)$atleta['id'] ?>/excluir" data-confirm="Remover este atleta do time? Atletas usados em súmulas não podem ser removidos.">
+                                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                                    <button class="btn btn-sm btn-outline-danger" type="submit">Remover</button>
+                                                </form>
+                                            </div>
                                         </div>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
                                 <details class="identity-editor mt-3"><summary>Editar nome e escudo</summary><form class="identity-form mt-2" method="post" enctype="multipart/form-data" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/times/<?= (int)$time['id'] ?>/identidade"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><label class="form-label" for="nome-time-<?= (int)$time['id'] ?>">Nome</label><input class="form-control mb-2" id="nome-time-<?= (int)$time['id'] ?>" name="nome" maxlength="255" value="<?= htmlspecialchars($time['nome'], ENT_QUOTES, 'UTF-8') ?>" required><label class="form-label" for="imagem-time-<?= (int)$time['id'] ?>">Substituir escudo</label><input class="form-control mb-2" id="imagem-time-<?= (int)$time['id'] ?>" type="file" name="imagem_arquivo" accept="image/jpeg,image/png,image/webp"><img class="upload-preview" src="<?= htmlspecialchars($time['imagem_url'] ?? '', ENT_QUOTES, 'UTF-8') ?>" alt="Previa do escudo" <?= empty($time['imagem_url']) ? 'hidden' : '' ?>><button class="btn btn-sm btn-primary" type="submit">Salvar identidade</button></form></details>
+                                <details class="mt-3">
+                                    <summary class="btn btn-sm btn-outline-primary">Adicionar atleta</summary>
+                                    <form class="mt-2" method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/times/<?= (int)$time['id'] ?>/atletas">
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                        <label class="form-label" for="novo-nome-atleta-<?= (int)$time['id'] ?>">Nome</label>
+                                        <input class="form-control form-control-sm mb-2" id="novo-nome-atleta-<?= (int)$time['id'] ?>" name="nome" maxlength="255" required>
+                                        <label class="form-label" for="novo-numero-atleta-<?= (int)$time['id'] ?>">Número</label>
+                                        <input class="form-control form-control-sm mb-2" id="novo-numero-atleta-<?= (int)$time['id'] ?>" name="numero" type="number" min="1" max="99" required>
+                                        <label class="form-label" for="nova-posicao-atleta-<?= (int)$time['id'] ?>">Posição</label>
+                                        <select class="form-select form-select-sm mb-2" id="nova-posicao-atleta-<?= (int)$time['id'] ?>" name="posicao" required>
+                                            <?php foreach (['Goleiro', 'Fixo', 'Ala', 'Pivô'] as $posicao): ?><option value="<?= htmlspecialchars($posicao, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($posicao, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?>
+                                        </select>
+                                        <button class="btn btn-sm btn-primary" type="submit">Adicionar atleta</button>
+                                    </form>
+                                </details>
+                                <form class="mt-3" method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/times/<?= (int)$time['id'] ?>/excluir" data-confirm="Excluir este time? Times que participam de partidas não podem ser removidos.">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Excluir time</button>
+                                </form>
                             </article>
                         </div>
                     <?php endforeach; ?>
@@ -170,6 +209,21 @@
                                                     </div>
                                                     <span id="status-partida-<?= (int)$partida['id'] ?>" class="badge status-badge status--<?= htmlspecialchars($statusPartida[1], ENT_QUOTES, 'UTF-8') ?>" aria-live="polite"><?= htmlspecialchars($statusPartida[0], ENT_QUOTES, 'UTF-8') ?></span>
                                                 </div>
+                                                <?php if ($partida['status'] === 'AGENDADA'): ?>
+                                                    <details class="mb-3">
+                                                        <summary class="btn btn-sm btn-outline-secondary">Editar dia e horário</summary>
+                                                        <form class="row g-2 align-items-end mt-1" method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/partidas/<?= (int)$partida['id'] ?>/editar">
+                                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                                            <input type="hidden" name="id_time_mandante" value="<?= (int)$partida['id_time_mandante'] ?>">
+                                                            <input type="hidden" name="id_time_visitante" value="<?= (int)$partida['id_time_visitante'] ?>">
+                                                            <div class="col-md-10">
+                                                                <label class="form-label small" for="editar-data-<?= (int)$partida['id'] ?>">Data e hora</label>
+                                                                <input class="form-control form-control-sm" id="editar-data-<?= (int)$partida['id'] ?>" name="data_hora" type="datetime-local" value="<?= (new DateTimeImmutable($partida['data_hora']))->format('Y-m-d\TH:i') ?>" required>
+                                                            </div>
+                                                            <div class="col-md-2"><button class="btn btn-primary btn-sm w-100" type="submit">Salvar</button></div>
+                                                        </form>
+                                                    </details>
+                                                <?php endif; ?>
                                                 <?php if ($partida['fase'] === 'MATA_MATA'): ?><div class="mb-3"><label class="form-label small" for="vencedor-desempate-<?= (int)$partida['id'] ?>">Se empatar, escolha quem venceu nos pênaltis</label><select class="form-select form-select-sm" id="vencedor-desempate-<?= (int)$partida['id'] ?>" data-vencedor-desempate><option value="">Selecione se houver empate</option><option value="<?= (int)$partida['id_time_mandante'] ?>"><?= htmlspecialchars($partida['time_mandante'], ENT_QUOTES, 'UTF-8') ?></option><option value="<?= (int)$partida['id_time_visitante'] ?>"><?= htmlspecialchars($partida['time_visitante'], ENT_QUOTES, 'UTF-8') ?></option></select></div><?php endif; ?>
                                                 <div class="d-flex flex-wrap align-items-center gap-2">
                                                     <a class="btn btn-sm btn-outline-primary" href="<?= BASE_URL ?>/campeonatos/<?= (int) $campeonatoId ?>/partidas/<?= (int) $partida['id'] ?>/sumula"><i class="bi bi-clipboard2-check me-1" aria-hidden="true"></i>Preencher súmula</a>

@@ -142,6 +142,31 @@ class TimesController extends BaseCampeonatoController
         exit;
     }
 
+    public function adicionarAtleta(string $idCampeonato, string $idTime): void
+    {
+        $this->exigirLogin();
+        $cid = $this->idValido($idCampeonato);
+        $tid = $this->idValido($idTime);
+        if (!$cid || !$tid || !$this->campeonatoDoUsuario($cid) || !(new TimesModel())->buscarPorIdNoCampeonato($tid, $cid)) {
+            http_response_code(404);
+            return;
+        }
+        if (!$this->validarTokenCsrf())
+            $this->voltarComErro($cid, 'Sessão expirada. Tente novamente.');
+        $nome = trim((string) ($_POST['nome'] ?? ''));
+        $numero = filter_var($_POST['numero'] ?? null, FILTER_VALIDATE_INT);
+        $posicao = $_POST['posicao'] ?? '';
+        if (
+            $nome === '' || mb_strlen($nome, 'UTF-8') > 255 || $numero === false || $numero < 1 || $numero > 99
+            || !in_array($posicao, ['Goleiro', 'Fixo', 'Ala', 'Pivô'], true)
+            || !(new TimesModel())->adicionarAtleta($tid, $nome, $numero, $posicao)
+        )
+            $this->voltarComErro($cid, 'Confira nome, número e posição do atleta (o número deve ser único no time).');
+        $_SESSION['sucesso_gerenciamento'] = 'Atleta adicionado ao time.';
+        header('Location: ' . BASE_URL . '/campeonatos/' . $cid . '/gerenciar#times');
+        exit;
+    }
+
     public function excluirAtleta(string $idCampeonato, string $idTime, string $idAtleta): void
     {
         $this->exigirLogin();
