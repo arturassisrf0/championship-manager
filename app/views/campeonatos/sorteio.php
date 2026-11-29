@@ -36,7 +36,7 @@
                 <div class="alert alert-warning">Cadastre pelo menos dois times para fazer o sorteio.</div>
                 <a class="btn btn-primary" href="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/times/novo">Cadastrar time e atletas</a>
             <?php else: ?>
-                <div class="draw-stage mb-4" aria-live="polite"><span id="draw-team"><?= count($times) ?> times no sorteio</span></div>
+                <div class="draw-stage mb-4" aria-live="polite"><span id="draw-team" data-team-names="<?= htmlspecialchars(json_encode(array_column($times, 'nome'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT), ENT_QUOTES, 'UTF-8') ?>"><?= count($times) ?> times no sorteio</span></div>
                 <div class="d-flex flex-wrap gap-2 justify-content-center mb-4">
                     <?php foreach ($times as $time): ?><span class="team-chip"><?php if (!empty($time['imagem_url'])): ?><img src="<?= htmlspecialchars($time['imagem_url'], ENT_QUOTES, 'UTF-8') ?>" alt="" loading="lazy"><?php endif; ?><?= htmlspecialchars($time['nome'], ENT_QUOTES, 'UTF-8') ?></span><?php endforeach; ?>
                 </div>
@@ -100,26 +100,6 @@
             <?php endif; ?>
         </section>
     </main>
-    <script>
-        const form = document.getElementById('form-sorteio');
-        if (form) {
-            const nomes = <?= json_encode(array_column($times, 'nome'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
-            form.addEventListener('submit', event => {
-                if (!form.reportValidity()) return;
-                event.preventDefault();
-                const display = document.getElementById('draw-team');
-                const button = document.getElementById('botao-sortear');
-                button.disabled = true;
-                button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Sorteando...';
-                let count = 0;
-                const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                if (reduzMovimento) { form.submit(); return; }
-                const timer = setInterval(() => {
-                    display.textContent = nomes[Math.floor(Math.random() * nomes.length)];
-                    if (++count >= 18) { clearInterval(timer); form.submit(); }
-                }, 90);
-            });
-        }
-    </script>
+    <script src="<?= BASE_URL ?>/assets/js/app.js"></script>
 </body>
 </html>

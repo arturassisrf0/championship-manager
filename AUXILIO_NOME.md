@@ -235,21 +235,20 @@ Este guia cobre os métodos PHP nomeados da aplicação e as funções JavaScrip
 
 ## `app/views/` e `public/assets/js/`
 
-### `app/views/layouts/FormRegistrarCampeonato.php`
-
-| Função e parâmetros | O que faz |
-|---|---|
-| `atualizarOpcoesFormato()` | Atualiza os campos e textos do formulário conforme o formato de campeonato escolhido. |
-
-### `app/views/campeonatos/registrar-time.php`
-
-| Função e parâmetros | O que faz |
-|---|---|
-| `atualizarNumeros()` | Recalcula os números de camisa disponíveis nos campos dos atletas. |
-
 ### `public/assets/js/app.js`
 
 | Função e parâmetros | O que faz |
 |---|---|
+| `initializeApp()` | Inicializa os comportamentos JavaScript disponíveis na página atual. |
+| `initializeLoginForm()` | Configura validação, visibilidade da senha e envio do formulário de login. |
 | `validate(input)` | Valida um campo de formulário e apresenta seu estado visual. |
 | `setLoading(isLoading)` | Atualiza o botão de envio para indicar ou remover o estado de carregamento. |
+| `initializeImagePreviews()` | Mostra prévias locais de imagens selecionadas e libera URLs temporárias anteriores. |
+| `initializeImageFallbacks()` | Oculta imagens de times quando o arquivo não pode ser carregado. |
+| `initializeChampionshipForm()` | Configura campos condicionais do formulário de campeonato. |
+| `atualizarOpcoesFormato()` | Atualiza os campos e textos conforme o formato de campeonato escolhido. |
+| `initializeTeamForm()` | Habilita adicionar e remover atletas no cadastro de um time. |
+| `atualizarNumeros()` | Recalcula os números de camisa disponíveis nos campos dos atletas. |
+| `initializeDrawAnimation()` | Anima o sorteio antes de enviar o formulário de confrontos. |
+| `initializeMatchSheet()` | Sugere o minuto inicial do evento quando a partida está em andamento. |
+| `initializeManagement()` | Configura confirmações, atualização de partidas, cópia de links e navegação das abas. |

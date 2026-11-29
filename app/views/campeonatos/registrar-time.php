@@ -98,29 +98,6 @@
             </div>
         </div>
     </template>
-    <script>
-        const listaAtletas = document.getElementById('lista-atletas');
-        const modeloAtleta = document.getElementById('modelo-atleta');
-        document.getElementById('time-imagem').addEventListener('change', evento => { const file = evento.target.files[0]; const preview = document.getElementById('time-imagem-preview'); if (file) { preview.src = URL.createObjectURL(file); preview.hidden = false; } else { preview.hidden = true; } });
-        document.getElementById('adicionar-atleta').addEventListener('click', () => {
-            const clone = modeloAtleta.content.cloneNode(true);
-            const indice = listaAtletas.querySelectorAll('[data-atleta-row]').length;
-            clone.querySelectorAll('[data-label]').forEach(label => { const campo = label.parentElement.querySelector('input, select'); const id = 'atleta-' + label.dataset.label + '-' + indice; label.htmlFor = id; campo.id = id; });
-            listaAtletas.append(clone);
-            atualizarNumeros();
-        });
-        listaAtletas.addEventListener('click', (evento) => {
-            const botao = evento.target.closest('[data-remover-atleta]');
-            if (botao && listaAtletas.querySelectorAll('[data-atleta-row]').length > 1) {
-                botao.closest('[data-atleta-row]').remove();
-                atualizarNumeros();
-            }
-        });
-        function atualizarNumeros() {
-            listaAtletas.querySelectorAll('[data-atleta-row]').forEach((linha, indice) => {
-                linha.querySelector('[data-numero-atleta]').textContent = indice + 1;
-            });
-        }
-    </script>
+    <script src="<?= BASE_URL ?>/assets/js/app.js"></script>
 </body>
 </html>

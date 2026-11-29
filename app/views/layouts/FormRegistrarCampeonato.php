@@ -113,36 +113,6 @@
             </div>
         </section>
     </main>
-<script>document.getElementById("registro-imagem")?.addEventListener("change",e=>{const f=e.target.files[0],i=document.getElementById("registro-imagem-preview");if(f){i.src=URL.createObjectURL(f);i.hidden=false}else{i.hidden=true}});</script>
-<script>
-    const formatoSelect = document.getElementById('registro-formato');
-    const grupoSelect = document.getElementById('registro-grupos');
-    const formatosComGrupos = ['FASE_GRUPOS', 'GRUPOS_MATA_MATA'];
-    function atualizarOpcoesFormato() {
-        const formato = formatoSelect.value;
-        const temGrupos = formatosComGrupos.includes(formato);
-        const turnosSelect = document.getElementById('registro-turnos');
-        document.querySelector('[data-config-grupos]').hidden = !temGrupos;
-        document.querySelector('[data-config-classificados]').hidden = formato !== 'GRUPOS_MATA_MATA';
-        document.querySelector('[data-config-turnos]').hidden = formato === 'MATA_MATA';
-        grupoSelect.required = temGrupos;
-        turnosSelect.required = formato !== 'MATA_MATA';
-        const quantidadeAtual = Number(grupoSelect.value || grupoSelect.dataset.valorInicial || 2);
-        grupoSelect.innerHTML = '';
-        const valores = formato === 'GRUPOS_MATA_MATA' ? [2, 4, 8] : [2, 3, 4, 5, 6, 7, 8];
-        valores.forEach(valor => grupoSelect.add(new Option(`${valor} grupos`, valor)));
-        grupoSelect.value = valores.includes(quantidadeAtual) ? String(quantidadeAtual) : String(valores[0]);
-        document.getElementById('formato-ajuda').textContent = formato === 'PONTOS_CORRIDOS'
-            ? 'Todos os times se enfrentam e a classificação define o campeão.'
-            : formato === 'FASE_GRUPOS'
-                ? 'Os times jogam dentro dos grupos; o primeiro de cada grupo vence.'
-                : formato === 'MATA_MATA'
-                    ? 'Cada derrota elimina o time. Use 2, 4, 8 ou 16 times para formar uma chave completa.'
-                    : 'Os times disputam grupos e os dois primeiros de cada grupo avançam para o mata-mata.';
-    }
-    grupoSelect.dataset.valorInicial = grupoSelect.value;
-    formatoSelect.addEventListener('change', atualizarOpcoesFormato);
-    atualizarOpcoesFormato();
-</script>
+<script src="<?= BASE_URL ?>/assets/js/app.js"></script>
 </body>
 </html>

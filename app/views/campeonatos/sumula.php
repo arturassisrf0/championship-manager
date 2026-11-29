@@ -86,12 +86,6 @@
             </div>
         </div>
     </main>
+    <script src="<?= BASE_URL ?>/assets/js/app.js"></script>
 </body>
-    <script>
-        const campoMinuto = document.getElementById('evento-minuto');
-        if (campoMinuto && campoMinuto.dataset.statusPartida === 'EM_ANDAMENTO' && !campoMinuto.value) {
-            const minutoAtual = Math.max(0, Math.min(200, Math.floor((Date.now() / 1000 - Number(campoMinuto.dataset.inicioPartida)) / 60)));
-            campoMinuto.value = minutoAtual;
-        }
-    </script>
 </html>
