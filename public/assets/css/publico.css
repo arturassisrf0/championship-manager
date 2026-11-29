@@ -7,10 +7,13 @@
 .team-public-card img, .team-placeholder { width: 42px; height: 42px; object-fit: contain; }
 .team-placeholder { display: grid; place-items: center; color: #0b3e7b; font-size: 1.5rem; }
 .team-public-card small { display: block; color: #68768a; }
-.public-round { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #e6ebf3; }
+.public-round { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #e6ebf3; scroll-margin-top: 1.5rem; }
 .public-match { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto auto; align-items: center; gap: .75rem; padding: 1rem 0; border-bottom: 1px solid #edf0f5; }
 .public-team { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .public-team img { width: 32px; height: 32px; object-fit: contain; }
+.public-standing-team { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; }
+.public-standing-team img, .public-standing-team i { width: 24px; height: 24px; flex: 0 0 24px; object-fit: contain; color: #0b3e7b; }
+.public-standing-team i { display: grid; place-items: center; font-size: 1.15rem; }
 .public-score { white-space: nowrap; font-size: 1.25rem; }
 .match-events { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem 1rem; color: #68768a; font-size: .85rem; }
 @media (max-width: 650px) { .public-match { grid-template-columns: 1fr auto 1fr; } .public-match>.badge, .public-match>time { grid-column: span 1; } .public-team { font-size: .9rem; } }

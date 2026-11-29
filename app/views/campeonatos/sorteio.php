@@ -44,8 +44,8 @@
                     <div class="draw-preview text-start mb-4" aria-live="polite">
                         <h2 class="h4 text-center mb-3">Prévia dos confrontos</h2>
                         <?php foreach ($sorteio['confrontos'] as $indice=>$rodada): ?><section class="preview-round"><h3 class="h5"><?php if ($rodada['fase'] === 'GRUPOS'): ?>Grupo <?= htmlspecialchars($rodada['grupo'], ENT_QUOTES, 'UTF-8') ?> · Rodada <?= (int)$rodada['etapa'] ?><?php elseif ($rodada['fase'] === 'MATA_MATA'): ?>Mata-mata · Etapa <?= (int)$rodada['etapa'] ?><?php else: ?>Rodada <?= $indice+1 ?><?php endif; ?></h3>
-                            <?php foreach ($rodada['partidas'] as $partida): ?><div class="preview-match"><span><?= htmlspecialchars($timesPorId[$partida['mandante']] ?? 'Time', ENT_QUOTES, 'UTF-8') ?></span><strong>×</strong><span><?= htmlspecialchars($timesPorId[$partida['visitante']] ?? 'Time', ENT_QUOTES, 'UTF-8') ?></span></div><?php endforeach; ?>
-                            <?php if (!empty($rodada['folga'])): ?><p class="small text-secondary mb-0">Folga: <?= htmlspecialchars($timesPorId[$rodada['folga']] ?? 'Time', ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+                            <?php foreach ($rodada['partidas'] as $partida): $mandante = $timesPorId[$partida['mandante']] ?? ['nome' => 'Time', 'imagem_url' => '']; $visitante = $timesPorId[$partida['visitante']] ?? ['nome' => 'Time', 'imagem_url' => '']; ?><div class="preview-match"><span class="preview-team"><?php if ($mandante['imagem_url']): ?><img src="<?= htmlspecialchars($mandante['imagem_url'], ENT_QUOTES, 'UTF-8') ?>" alt=""><?php else: ?><i class="bi bi-shield preview-team-placeholder" aria-hidden="true"></i><?php endif; ?><span><?= htmlspecialchars($mandante['nome'], ENT_QUOTES, 'UTF-8') ?></span></span><strong>×</strong><span class="preview-team"><?php if ($visitante['imagem_url']): ?><img src="<?= htmlspecialchars($visitante['imagem_url'], ENT_QUOTES, 'UTF-8') ?>" alt=""><?php else: ?><i class="bi bi-shield preview-team-placeholder" aria-hidden="true"></i><?php endif; ?><span><?= htmlspecialchars($visitante['nome'], ENT_QUOTES, 'UTF-8') ?></span></span></div><?php endforeach; ?>
+                            <?php if (!empty($rodada['folga'])): $timeFolga = $timesPorId[$rodada['folga']] ?? ['nome' => 'Time', 'imagem_url' => '']; ?><p class="small text-secondary mb-0">Folga: <span class="preview-team d-inline-flex"><?php if ($timeFolga['imagem_url']): ?><img src="<?= htmlspecialchars($timeFolga['imagem_url'], ENT_QUOTES, 'UTF-8') ?>" alt=""><?php else: ?><i class="bi bi-shield preview-team-placeholder" aria-hidden="true"></i><?php endif; ?><span><?= htmlspecialchars($timeFolga['nome'], ENT_QUOTES, 'UTF-8') ?></span></span></p><?php endif; ?>
                         </section><?php endforeach; ?>
                     </div>
                     <p class="small text-secondary">A prévia ainda não salvou nada. Confirme para criar as rodadas.</p>
@@ -54,14 +54,14 @@
                         <form method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/sorteio/previa"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="inicio" value="<?= htmlspecialchars(str_replace(' ', 'T', substr($sorteio['inicio'], 0, 16)), ENT_QUOTES, 'UTF-8') ?>"><button class="btn btn-outline-primary btn-lg" type="submit">Refazer sorteio</button></form>
                     </div>
                 <?php elseif ($usaGrupos && !empty($sorteio['grupos']) && !empty($sorteio['limite_maximo_grupo'])): ?>
-                    <?php $timesPorGrupo = []; foreach ($sorteio['grupos'] as $idTime => $grupo) $timesPorGrupo[$grupo][] = $timesPorId[$idTime] ?? 'Time'; ksort($timesPorGrupo); ?>
+                    <?php $timesPorGrupo = []; foreach ($sorteio['grupos'] as $idTime => $grupo) $timesPorGrupo[$grupo][] = (int)$idTime; ksort($timesPorGrupo); ?>
                     <div class="draw-preview text-start mb-4" aria-live="polite">
                         <h2 class="h4 text-center mb-3">Grupos sorteados</h2>
                         <p class="text-center text-secondary">Cada grupo tem no mínimo 3 times e no máximo <?= (int)$sorteio['limite_maximo_grupo'] ?>.</p>
                         <div class="row g-3">
                             <?php foreach ($timesPorGrupo as $grupo => $nomesGrupo): ?>
                                 <div class="col-md-6"><section class="preview-round h-100"><h3 class="h5">Grupo <?= htmlspecialchars($grupo, ENT_QUOTES, 'UTF-8') ?></h3>
-                                    <?php foreach ($nomesGrupo as $nomeTime): ?><div class="py-1"><?= htmlspecialchars($nomeTime, ENT_QUOTES, 'UTF-8') ?></div><?php endforeach; ?>
+                                    <?php foreach ($nomesGrupo as $idTime): $timeGrupo = $timesPorId[$idTime] ?? ['nome' => 'Time', 'imagem_url' => '']; ?><div class="preview-team py-1"><?php if ($timeGrupo['imagem_url']): ?><img src="<?= htmlspecialchars($timeGrupo['imagem_url'], ENT_QUOTES, 'UTF-8') ?>" alt=""><?php else: ?><i class="bi bi-shield preview-team-placeholder" aria-hidden="true"></i><?php endif; ?><span><?= htmlspecialchars($timeGrupo['nome'], ENT_QUOTES, 'UTF-8') ?></span></div><?php endforeach; ?>
                                 </section></div>
                             <?php endforeach; ?>
                         </div>

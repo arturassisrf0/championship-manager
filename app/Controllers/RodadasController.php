@@ -85,7 +85,10 @@ class RodadasController extends BaseCampeonatoController
         $pendente = $_SESSION['sorteio_pendente'][$cid] ?? null;
         $porId = [];
         foreach ($times as $time)
-            $porId[(int) $time['id']] = $time['nome'];
+            $porId[(int) $time['id']] = [
+                'nome' => $time['nome'],
+                'imagem_url' => $time['imagem_url'] ?? '',
+            ];
         $this->view('campeonatos/sorteio', ['campeonato' => $campeonato, 'campeonatoId' => $cid, 'times' => $times, 'timesPorId' => $porId, 'jaPossuiRodadas' => $rodadas !== [], 'csrfToken' => $_SESSION['csrf_token'], 'erro' => $_SESSION['erro_sorteio'] ?? null, 'sorteio' => $pendente]);
         unset($_SESSION['erro_sorteio']);
     }

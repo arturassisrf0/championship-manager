@@ -9,4 +9,8 @@
 .preview-round { padding: .8rem 0; border-bottom: 1px solid #e8edf4; }
 .preview-match { display: grid; grid-template-columns: 1fr 2rem 1fr; align-items: center; padding: .35rem 0; }
 .preview-match span:last-child { text-align: right; }
+.preview-team { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.preview-team img, .preview-team-placeholder { width: 28px; height: 28px; flex: 0 0 28px; object-fit: contain; }
+.preview-team-placeholder { display: grid; place-items: center; color: #0b3e7b; font-size: 1.2rem; }
+.preview-match .preview-team:last-child { justify-content: flex-end; text-align: right; }
 @media(prefers-reduced-motion:reduce){.draw-stage{scroll-behavior:auto;}}
