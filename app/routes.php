@@ -53,6 +53,7 @@ $router->post('/campeonatos/{id}/link-publico/revogar', [CompartilhamentoControl
 $router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/eventos/{idEvento}', [PartidasController::class, 'atualizarEvento']);
 $router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/eventos/{idEvento}/excluir', [PartidasController::class, 'excluirEvento']);
 $router->get('/c/{token}', [AcompanhamentoController::class, 'campeonato']);
+$router->get('/tv/{token}/partida/{idPartida}', [AcompanhamentoController::class, 'televisaoPartida']);
 $router->get('/tv/{token}', [AcompanhamentoController::class, 'televisao']);
 $router->get('/sumula-compartilhada/{token}', [AcompanhamentoController::class, 'sumula']);
 $router->post('/sumula-compartilhada/{token}', [AcompanhamentoController::class, 'adicionarEventoSumula']);

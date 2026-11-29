@@ -19,9 +19,9 @@
                 <?php foreach ($partidasAoVivo as $partida): ?><article class="tv-score-card">
                     <p class="tv-round">AO VIVO · RODADA <?= (int)$partida['numero_rodada'] ?></p>
                     <div class="tv-players">
-                        <div class="tv-team"><?php if ($partida['imagem_mandante']): ?><img src="<?= htmlspecialchars($partida['imagem_mandante'], ENT_QUOTES, 'UTF-8') ?>" alt="" referrerpolicy="no-referrer"><?php endif; ?><strong><?= htmlspecialchars($partida['time_mandante'], ENT_QUOTES, 'UTF-8') ?></strong></div>
+                        <div class="tv-team"><span class="tv-team-logo"><?php if (!empty($partida['imagem_mandante'])): ?><img src="<?= htmlspecialchars($partida['imagem_mandante'], ENT_QUOTES, 'UTF-8') ?>" alt="" referrerpolicy="no-referrer"><?php else: ?><i class="bi bi-shield" aria-hidden="true"></i><?php endif; ?></span><strong><?= htmlspecialchars($partida['time_mandante'], ENT_QUOTES, 'UTF-8') ?></strong></div>
                         <div class="tv-score"><?= (int)$partida['gols_time_mandante'] ?><span>:</span><?= (int)$partida['gols_time_visitante'] ?></div>
-                        <div class="tv-team"><?php if ($partida['imagem_visitante']): ?><img src="<?= htmlspecialchars($partida['imagem_visitante'], ENT_QUOTES, 'UTF-8') ?>" alt="" referrerpolicy="no-referrer"><?php endif; ?><strong><?= htmlspecialchars($partida['time_visitante'], ENT_QUOTES, 'UTF-8') ?></strong></div>
+                        <div class="tv-team"><span class="tv-team-logo"><?php if (!empty($partida['imagem_visitante'])): ?><img src="<?= htmlspecialchars($partida['imagem_visitante'], ENT_QUOTES, 'UTF-8') ?>" alt="" referrerpolicy="no-referrer"><?php else: ?><i class="bi bi-shield" aria-hidden="true"></i><?php endif; ?></span><strong><?= htmlspecialchars($partida['time_visitante'], ENT_QUOTES, 'UTF-8') ?></strong></div>
                     </div>
                     <div class="tv-events"><?php foreach ($partida['eventos'] as $evento): ?><span><?= (int)$evento['minuto'] ?>' <?= htmlspecialchars($evento['nome_atleta'], ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars(str_replace('_',' ', $evento['tipo']), ENT_QUOTES, 'UTF-8') ?></span><?php endforeach; ?></div>
                 </article><?php endforeach; ?>
@@ -31,7 +31,11 @@
         <section class="tv-schedule"><h2>Partidas</h2><div class="row g-3">
             <?php foreach ($rodadas as $rodada): foreach ($rodada['partidas'] as $partida): ?><div class="col-12 col-md-6 col-xxl-4"><article class="tv-fixture">
                 <div class="tv-fixture-round"><?php if ($rodada['fase'] === 'GRUPOS'): ?>Grupo <?= htmlspecialchars($rodada['grupo'], ENT_QUOTES, 'UTF-8') ?> · Rodada <?= (int)$rodada['etapa'] ?><?php elseif ($rodada['fase'] === 'MATA_MATA'): ?>Mata-mata · <?= count($rodada['partidas']) === 1 ? 'Final' : 'Etapa ' . (int)$rodada['etapa'] ?><?php else: ?>Rodada <?= (int)$rodada['numero'] ?><?php endif; ?> · <?= htmlspecialchars($partida['status'], ENT_QUOTES, 'UTF-8') ?></div>
-                <div class="tv-fixture-teams"><span><?= htmlspecialchars($partida['time_mandante'], ENT_QUOTES, 'UTF-8') ?></span><strong><?= (int)$partida['gols_time_mandante'] ?> : <?= (int)$partida['gols_time_visitante'] ?></strong><span><?= htmlspecialchars($partida['time_visitante'], ENT_QUOTES, 'UTF-8') ?></span></div>
+                <div class="tv-fixture-teams">
+                    <div class="tv-fixture-team"><span class="tv-fixture-logo"><?php if (!empty($partida['imagem_mandante'])): ?><img src="<?= htmlspecialchars($partida['imagem_mandante'], ENT_QUOTES, 'UTF-8') ?>" alt="" referrerpolicy="no-referrer"><?php else: ?><i class="bi bi-shield" aria-hidden="true"></i><?php endif; ?></span><span><?= htmlspecialchars($partida['time_mandante'], ENT_QUOTES, 'UTF-8') ?></span></div>
+                    <strong><?= (int)$partida['gols_time_mandante'] ?> : <?= (int)$partida['gols_time_visitante'] ?></strong>
+                    <div class="tv-fixture-team"><span class="tv-fixture-logo"><?php if (!empty($partida['imagem_visitante'])): ?><img src="<?= htmlspecialchars($partida['imagem_visitante'], ENT_QUOTES, 'UTF-8') ?>" alt="" referrerpolicy="no-referrer"><?php else: ?><i class="bi bi-shield" aria-hidden="true"></i><?php endif; ?></span><span><?= htmlspecialchars($partida['time_visitante'], ENT_QUOTES, 'UTF-8') ?></span></div>
+                </div>
                 <time><?= (new DateTimeImmutable($partida['data_hora']))->format('d/m H:i') ?></time>
             </article></div><?php endforeach; endforeach; ?>
         </div></section>

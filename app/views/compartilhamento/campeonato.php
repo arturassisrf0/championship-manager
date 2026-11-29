@@ -29,6 +29,7 @@
                     <div class="public-team"><?php if ($partida['imagem_visitante']): ?><img src="<?= htmlspecialchars($partida['imagem_visitante'], ENT_QUOTES, 'UTF-8') ?>" alt="" referrerpolicy="no-referrer"><?php endif; ?><span><?= htmlspecialchars($partida['time_visitante'], ENT_QUOTES, 'UTF-8') ?></span></div>
                     <span class="badge text-bg-light"><?= htmlspecialchars($partida['status'], ENT_QUOTES, 'UTF-8') ?></span>
                     <time class="text-secondary small"><?= (new DateTimeImmutable($partida['data_hora']))->format('d/m/Y H:i') ?></time>
+                    <a class="btn btn-sm btn-outline-primary public-match-tv-link" href="<?= BASE_URL ?>/tv/<?= rawurlencode($token) ?>/partida/<?= (int)$partida['id'] ?>"><i class="bi bi-tv me-1" aria-hidden="true"></i>Modo telão desta partida</a>
                     <?php if ($partida['eventos']): ?><div class="match-events"><?php foreach ($partida['eventos'] as $evento): ?><span><?= (int)$evento['minuto'] ?>' · <?= htmlspecialchars($evento['nome_atleta'], ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars($evento['nome_time'], ENT_QUOTES, 'UTF-8') ?>) · <?= htmlspecialchars(str_replace('_',' ', $evento['tipo']), ENT_QUOTES, 'UTF-8') ?></span><?php endforeach; ?></div><?php endif; ?>
                 </article><?php endforeach; ?>
             </div><?php endforeach; ?>

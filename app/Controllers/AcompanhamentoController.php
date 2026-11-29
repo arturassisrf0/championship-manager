@@ -26,6 +26,47 @@ class AcompanhamentoController extends Controller
         $this->view('compartilhamento/televisao', $dados);
     }
 
+    public function televisaoPartida(string $token, string $idPartida): void
+    {
+        $partidaId = filter_var($idPartida, FILTER_VALIDATE_INT);
+        if ($partidaId === false || $partidaId < 1) {
+            http_response_code(404);
+            echo 'Partida não encontrada.';
+            return;
+        }
+
+        $this->iniciarSessaoEcsrf();
+        $dados = $this->dadosCampeonato($token);
+        if ($dados === false) {
+            http_response_code(404);
+            echo 'Campeonato não encontrado.';
+            return;
+        }
+        if (isset($dados['erroBanco']) || !isset($dados['campeonato'], $dados['rodadas'])) {
+            http_response_code(500);
+            echo 'Não foi possível carregar os dados da partida.';
+            return;
+        }
+
+        foreach ($dados['rodadas'] as $rodada) {
+            foreach ($rodada['partidas'] as $partida) {
+                if ((int) $partida['id'] !== $partidaId) {
+                    continue;
+                }
+                $this->view('compartilhamento/televisao-partida', [
+                    'campeonato' => $dados['campeonato'],
+                    'rodada' => $rodada,
+                    'partida' => $partida,
+                    'token' => $token,
+                ]);
+                return;
+            }
+        }
+
+        http_response_code(404);
+        echo 'Partida não encontrada neste campeonato.';
+    }
+
     public function sumula(string $token): void
     {
         $partida = (new PartidasModel())->buscarPorTokenSumula(hash('sha256', $token));
