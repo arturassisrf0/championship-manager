@@ -97,6 +97,7 @@ class AuthController extends Controller
 
         session_regenerate_id(true);
         $_SESSION['usuario_id'] = $usuario['id'];
+        $_SESSION['usuario_nome'] = $usuario['nome'];
         $_SESSION['autenticado'] = true;
 
         header('Location: ' . BASE_URL . '/home');

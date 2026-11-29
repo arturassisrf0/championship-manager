@@ -1,0 +1,21 @@
+.management-page { min-height: 100vh; background: #f4f7fb; }
+.management-card { padding: 1.35rem; background: #fff; border: 1px solid var(--line); border-radius: 1rem; box-shadow: 0 .5rem 1.5rem rgba(3,32,69,.05); }
+.team-player { border-top: 1px solid var(--line); padding-top: .7rem; margin-top: .7rem; }
+.round-match { padding: 1rem; background: #f8faff; border: 1px solid var(--line); border-radius: .75rem; }
+.form-control, .form-select { border-color: var(--line); }
+.management-page h1.page-title { font-style: normal; font-weight: 700; }
+.summary-card { min-height: 112px; display: flex; justify-content: space-between; align-items: center; }
+.summary-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: #edf3ff; color: var(--navy-900); font-size: 1.2rem; }
+.management-team-logo { width: 34px; height: 34px; object-fit: contain; margin-right: .5rem; }
+.identity-editor { font-size: .9rem; }
+.identity-editor summary { color: var(--navy-700); cursor: pointer; }
+.identity-form { max-width: 28rem; padding: .9rem; background: #f8faff; border: 1px solid var(--line); border-radius: .75rem; }
+
+.danger-zone { margin-top: 2rem; padding: 1.25rem; border: 1px solid #b02a37; border-left: .4rem solid #b02a37; border-radius: .75rem; background: #fff8f8; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.danger-zone .btn { min-height: 44px; }
+.progress-next { display: flex; flex-direction: column; gap: .35rem; padding: 1rem; border: 1px solid var(--line); border-radius: .75rem; color: inherit; text-decoration: none; }
+.progress-next:hover, .progress-next:focus-visible { border-color: var(--brand); background: #f8faff; }
+
+.upload-preview { display:block; max-width:9rem; max-height:9rem; object-fit:contain; border-radius:.5rem; }
+.round-team-logo { width:2.75rem; height:2.75rem; object-fit:contain; border-radius:50%; background:#fff; padding:.2rem; }
+.round-team { display:inline-flex; align-items:center; gap:.5rem; }

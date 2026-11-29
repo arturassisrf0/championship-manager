@@ -24,6 +24,12 @@ CREATE TABLE tb_campeonatos (
     id_organizador INTEGER NOT NULL,
     local VARCHAR(255) NOT NULL DEFAULT '',
     descricao TEXT NOT NULL DEFAULT '',
+    imagem_url TEXT NOT NULL DEFAULT '',
+    formato VARCHAR(30) NOT NULL DEFAULT 'PONTOS_CORRIDOS',
+    turnos SMALLINT NOT NULL DEFAULT 1,
+    quantidade_grupos SMALLINT NOT NULL DEFAULT 2,
+    classificados_por_grupo SMALLINT NOT NULL DEFAULT 2,
+    token_publico_hash CHAR(64) UNIQUE,
 
     CONSTRAINT fk_campeonato_organizador
         FOREIGN KEY (id_organizador)
@@ -31,6 +37,18 @@ CREATE TABLE tb_campeonatos (
 
     CONSTRAINT chk_campeonato_status
         CHECK (status IN ('PLANEJADO', 'EM_ANDAMENTO', 'FINALIZADO')),
+
+    CONSTRAINT chk_campeonato_formato
+        CHECK (formato IN ('PONTOS_CORRIDOS', 'FASE_GRUPOS', 'MATA_MATA', 'GRUPOS_MATA_MATA')),
+
+    CONSTRAINT chk_campeonato_turnos
+        CHECK (turnos IN (1, 2)),
+
+    CONSTRAINT chk_campeonato_grupos
+        CHECK (quantidade_grupos BETWEEN 2 AND 8),
+
+    CONSTRAINT chk_campeonato_classificados
+        CHECK (classificados_por_grupo IN (1, 2)),
 
     CONSTRAINT chk_campeonato_datas
         CHECK (data_fim IS NULL OR data_fim >= data_inicio)
@@ -45,6 +63,8 @@ CREATE TABLE tb_times (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     id_campeonato INTEGER NOT NULL,
     nome VARCHAR(255) NOT NULL,
+    imagem_url TEXT NOT NULL DEFAULT '',
+    grupo VARCHAR(10),
 
     CONSTRAINT fk_time_campeonato
         FOREIGN KEY (id_campeonato)
@@ -106,6 +126,9 @@ CREATE TABLE tb_rodadas (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     id_campeonato INTEGER NOT NULL,
     numero INTEGER NOT NULL,
+    fase VARCHAR(20) NOT NULL DEFAULT 'PONTOS_CORRIDOS',
+    etapa SMALLINT NOT NULL DEFAULT 1,
+    grupo VARCHAR(10),
 
     CONSTRAINT fk_rodada_campeonato
         FOREIGN KEY (id_campeonato)
@@ -116,7 +139,10 @@ CREATE TABLE tb_rodadas (
         UNIQUE (id_campeonato, numero),
 
     CONSTRAINT chk_numero_rodada
-        CHECK (numero > 0)
+        CHECK (numero > 0),
+
+    CONSTRAINT chk_fase_rodada
+        CHECK (fase IN ('PONTOS_CORRIDOS', 'GRUPOS', 'MATA_MATA'))
 );
 
 
@@ -133,6 +159,8 @@ CREATE TABLE tb_partidas (
     gols_time_visitante INTEGER NOT NULL DEFAULT 0,
     data_hora TIMESTAMP NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'AGENDADA',
+    token_sumula_hash CHAR(64) UNIQUE,
+    id_time_vencedor INTEGER,
 
     CONSTRAINT fk_partida_rodada
         FOREIGN KEY (id_rodada)
@@ -146,6 +174,11 @@ CREATE TABLE tb_partidas (
     CONSTRAINT fk_partida_time_visitante
         FOREIGN KEY (id_time_visitante)
         REFERENCES tb_times(id),
+
+    CONSTRAINT fk_partida_vencedor
+        FOREIGN KEY (id_time_vencedor)
+        REFERENCES tb_times(id)
+        ON DELETE SET NULL,
 
     CONSTRAINT chk_partida_times_diferentes
         CHECK (id_time_mandante <> id_time_visitante),

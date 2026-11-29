@@ -28,6 +28,18 @@ body.bg-home {
 }
 
 .min-w-0 { min-width: 0; }
+.auth-main { min-height: calc(100vh - 58px) !important; }
+.skip-link { position: absolute; left: .5rem; top: .5rem; z-index: 1100; padding: .65rem 1rem; color: #fff; background: #032045; transform: translateY(-160%); }
+.skip-link:focus { transform: translateY(0); }
+.status-badge { display: inline-flex; align-items: center; min-height: 1.65rem; padding: .2rem .65rem; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+.status--planejado, .status--agendada { color: #253b56; background: #e4ebf4; }
+.status--andamento { color: #064b32; background: #d0f0df; }
+.status--finalizado, .status--finalizada { color: #fff; background: #34445b; }
+.status--cancelada { color: #842029; background: #f8d7da; }
+.status--neutro { color: #253b56; background: #e4ebf4; }
+.btn-accent { color: #fff; background-color: #b84300; border-color: #b84300; }
+.btn-accent:hover, .btn-accent:focus-visible { color: #fff; background-color: #963700; border-color: #963700; }
+.btn-accent:focus-visible { outline: 3px solid #032045; outline-offset: 2px; }
 
 /* ---------- Barra superior ---------- */
 .topbar {
@@ -389,3 +401,5 @@ a:focus-visible {
     .filtros { width: 100%; overflow-x: auto; }
     .search { max-width: none; }
 }
+
+.upload-preview { display:block; max-width:9rem; max-height:9rem; object-fit:contain; border-radius:.5rem; }

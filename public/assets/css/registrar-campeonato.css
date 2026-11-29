@@ -1,0 +1,9 @@
+body { min-height: 100vh; background: #f3f6fb; color: #14233b; }
+.registration-card { max-width: 54rem; margin: 3rem auto; overflow: hidden; border: 1px solid #dde4ef; border-radius: 1rem; box-shadow: 0 1rem 2.5rem #0320451a; }
+.registration-header { padding: 1.5rem clamp(1.25rem, 4vw, 2rem); color: #fff; background: linear-gradient(130deg, #032045, #0b3e7b); border-bottom: 4px solid #ff6a00; }
+.registration-header h1 { margin: 0; font: italic 700 clamp(1.7rem, 4vw, 2.25rem) 'Barlow Semi Condensed', sans-serif; }
+.registration-body { padding: clamp(1.25rem, 4vw, 2rem); }
+.form-label { color: #263952; font-weight: 600; }
+.form-control { min-height: 2.9rem; border-color: #dde4ef; border-radius: .55rem; }
+.btn-accent { padding: .75rem 1.25rem; color: #fff; background: #ff6a00; border-color: #ff6a00; font-weight: 600; }
+.btn-accent:hover { color: #fff; background: #e85d00; border-color: #e85d00; }

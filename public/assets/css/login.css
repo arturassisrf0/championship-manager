@@ -284,6 +284,9 @@
             transition: text-decoration-color .2s ease, color .2s ease;
         }
 
+        .auth-inner { max-width: 26rem; }
+        .auth-description, .auth-footer { color: var(--muted); }
+
         .link-quiet:hover,
         .link-quiet:focus-visible {
             text-decoration-color: currentColor;

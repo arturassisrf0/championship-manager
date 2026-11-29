@@ -9,29 +9,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
-    <style>
-        body { min-height: 100vh; background: #f3f6fb; color: #14233b; font-family: Barlow, system-ui, sans-serif; }
-        .topbar { background: #032045; color: white; }
-        .registration-card { max-width: 54rem; margin: 3rem auto; overflow: hidden; border: 1px solid #dde4ef; border-radius: 1rem; box-shadow: 0 1rem 2.5rem #0320451a; }
-        .registration-header { padding: 1.5rem clamp(1.25rem, 4vw, 2rem); color: white; background: linear-gradient(130deg, #032045, #0b3e7b); border-bottom: 4px solid #ff6a00; }
-        .registration-header h1 { margin: 0; font: italic 700 clamp(1.7rem, 4vw, 2.25rem) 'Barlow Semi Condensed', sans-serif; }
-        .registration-body { padding: clamp(1.25rem, 4vw, 2rem); }
-        .form-label { color: #263952; font-weight: 600; }
-        .form-control { min-height: 2.9rem; border-color: #dde4ef; border-radius: .55rem; }
-        .btn-accent { padding: .75rem 1.25rem; color: #fff; background: #ff6a00; border-color: #ff6a00; font-weight: 600; }
-        .btn-accent:hover { color: #fff; background: #e85d00; border-color: #e85d00; }
-    </style>
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/home.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/registrar-campeonato.css">
 </head>
 <body>
-    <header class="topbar py-3">
-        <div class="container d-flex justify-content-between align-items-center">
-            <a class="text-white text-decoration-none fw-semibold" href="<?= BASE_URL ?>/home">1-2 Campeonatos</a>
-            <div class="d-flex align-items-center gap-3">
-                <?php if (!empty($usuario)): ?><span><?= htmlspecialchars($usuario['nome'], ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
-                <form action="<?= BASE_URL ?>/logout" method="post"><button class="btn btn-sm btn-outline-light" type="submit">Sair</button></form>
-            </div>
-        </div>
-    </header>
+    <?php require __DIR__ . '/navbar.php'; ?>
 
     <main class="container px-3">
         <section class="registration-card bg-white" aria-labelledby="form-registro-title">
@@ -49,7 +31,7 @@
                     <div class="alert alert-success" role="status"><?= htmlspecialchars($sucesso, ENT_QUOTES, 'UTF-8') ?></div>
                 <?php endif; ?>
 
-                <form action="<?= BASE_URL ?>/registrar-campeonato" method="post">
+                <form action="<?= BASE_URL ?>/registrar-campeonato" method="post" enctype="multipart/form-data">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
                     <div class="mb-3">
@@ -68,6 +50,45 @@
                         <label class="form-label" for="registro-descricao">Descrição <span class="fw-normal text-secondary">(opcional)</span></label>
                         <textarea class="form-control" id="registro-descricao" name="descricao" rows="3" maxlength="10000"
                             placeholder="Conte um pouco sobre o campeonato"><?= htmlspecialchars($dados['descricao'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
+                    </div>
+
+                    <div class="mb-3"><label class="form-label" for="registro-imagem">Emblema do campeonato (opcional)</label><input class="form-control" type="file" id="registro-imagem" name="imagem_arquivo" accept="image/jpeg,image/png,image/webp"><div class="form-text">JPG, PNG ou WebP; ate 5 MB.</div><img class="upload-preview mt-2" id="registro-imagem-preview" alt="Previa do emblema" hidden></div>
+
+                    <?php $formatoSelecionado = $dados['formato'] ?? 'PONTOS_CORRIDOS'; ?>
+                    <div class="mb-3">
+                        <label class="form-label" for="registro-formato">Formato do campeonato</label>
+                        <select class="form-select" id="registro-formato" name="formato" required>
+                            <option value="PONTOS_CORRIDOS" <?= $formatoSelecionado === 'PONTOS_CORRIDOS' ? 'selected' : '' ?>>Pontos corridos</option>
+                            <option value="FASE_GRUPOS" <?= $formatoSelecionado === 'FASE_GRUPOS' ? 'selected' : '' ?>>Fase de grupos</option>
+                            <option value="MATA_MATA" <?= $formatoSelecionado === 'MATA_MATA' ? 'selected' : '' ?>>Mata-mata</option>
+                            <option value="GRUPOS_MATA_MATA" <?= $formatoSelecionado === 'GRUPOS_MATA_MATA' ? 'selected' : '' ?>>Fase de grupos + mata-mata</option>
+                        </select>
+                        <div class="form-text" id="formato-ajuda">Escolha como os times vão disputar o campeonato.</div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6" data-config-grupos>
+                            <label class="form-label" for="registro-grupos">Quantidade de grupos</label>
+                            <select class="form-select" id="registro-grupos" name="quantidade_grupos">
+                                <?php foreach ([2, 3, 4, 5, 6, 7, 8] as $quantidade): ?><option value="<?= $quantidade ?>" <?= (int)($dados['quantidade_grupos'] ?? 2) === $quantidade ? 'selected' : '' ?>><?= $quantidade ?> grupos</option><?php endforeach; ?>
+                            </select>
+                            <div class="form-text">Os times serão distribuídos entre os grupos no sorteio.</div>
+                        </div>
+                        <div class="col-md-6" data-config-classificados>
+                            <label class="form-label" for="registro-classificados">Classificados por grupo</label>
+                            <select class="form-select" id="registro-classificados" name="classificados_por_grupo">
+                                <option value="2" selected>Os 2 primeiros</option>
+                            </select>
+                            <div class="form-text">As vagas formam a chave eliminatória após a fase de grupos.</div>
+                        </div>
+                        <div class="col-md-6" data-config-turnos>
+                            <label class="form-label" for="registro-turnos">Turnos</label>
+                            <select class="form-select" id="registro-turnos" name="turnos" required>
+                                <option value="1" <?= (int)($dados['turnos'] ?? 1) === 1 ? 'selected' : '' ?>>Um turno (ida)</option>
+                                <option value="2" <?= (int)($dados['turnos'] ?? 1) === 2 ? 'selected' : '' ?>>Dois turnos (ida e volta)</option>
+                            </select>
+                            <div class="form-text">Aplica-se aos pontos corridos e aos jogos de grupo.</div>
+                        </div>
                     </div>
 
                     <div class="row g-3">
@@ -92,5 +113,36 @@
             </div>
         </section>
     </main>
+<script>document.getElementById("registro-imagem")?.addEventListener("change",e=>{const f=e.target.files[0],i=document.getElementById("registro-imagem-preview");if(f){i.src=URL.createObjectURL(f);i.hidden=false}else{i.hidden=true}});</script>
+<script>
+    const formatoSelect = document.getElementById('registro-formato');
+    const grupoSelect = document.getElementById('registro-grupos');
+    const formatosComGrupos = ['FASE_GRUPOS', 'GRUPOS_MATA_MATA'];
+    function atualizarOpcoesFormato() {
+        const formato = formatoSelect.value;
+        const temGrupos = formatosComGrupos.includes(formato);
+        const turnosSelect = document.getElementById('registro-turnos');
+        document.querySelector('[data-config-grupos]').hidden = !temGrupos;
+        document.querySelector('[data-config-classificados]').hidden = formato !== 'GRUPOS_MATA_MATA';
+        document.querySelector('[data-config-turnos]').hidden = formato === 'MATA_MATA';
+        grupoSelect.required = temGrupos;
+        turnosSelect.required = formato !== 'MATA_MATA';
+        const quantidadeAtual = Number(grupoSelect.value || grupoSelect.dataset.valorInicial || 2);
+        grupoSelect.innerHTML = '';
+        const valores = formato === 'GRUPOS_MATA_MATA' ? [2, 4, 8] : [2, 3, 4, 5, 6, 7, 8];
+        valores.forEach(valor => grupoSelect.add(new Option(`${valor} grupos`, valor)));
+        grupoSelect.value = valores.includes(quantidadeAtual) ? String(quantidadeAtual) : String(valores[0]);
+        document.getElementById('formato-ajuda').textContent = formato === 'PONTOS_CORRIDOS'
+            ? 'Todos os times se enfrentam e a classificação define o campeão.'
+            : formato === 'FASE_GRUPOS'
+                ? 'Os times jogam dentro dos grupos; o primeiro de cada grupo vence.'
+                : formato === 'MATA_MATA'
+                    ? 'Cada derrota elimina o time. Use 2, 4, 8 ou 16 times para formar uma chave completa.'
+                    : 'Os times disputam grupos e os dois primeiros de cada grupo avançam para o mata-mata.';
+    }
+    grupoSelect.dataset.valorInicial = grupoSelect.value;
+    formatoSelect.addEventListener('change', atualizarOpcoesFormato);
+    atualizarOpcoesFormato();
+</script>
 </body>
 </html>

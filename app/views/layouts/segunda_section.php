@@ -1,13 +1,14 @@
 <div class="toolbar d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+    <?php $buscaQuery = $termoBusca !== '' ? '&busca=' . rawurlencode($termoBusca) : ''; ?>
     <div class="btn-group filtros" role="group" aria-label="Filtros por status">
         <a class="btn btn-filtro <?= $statusFiltro === null ? 'active' : '' ?>"
-            href="<?= BASE_URL ?>/home" <?= $statusFiltro === null ? 'aria-current="page"' : '' ?>>Todos</a>
+            href="<?= BASE_URL ?>/home<?= $termoBusca !== '' ? '?busca=' . rawurlencode($termoBusca) : '' ?>" <?= $statusFiltro === null ? 'aria-current="page"' : '' ?>>Todos</a>
         <a class="btn btn-filtro <?= $statusFiltro === 'EM_ANDAMENTO' ? 'active' : '' ?>"
-            href="<?= BASE_URL ?>/home?status=EM_ANDAMENTO" <?= $statusFiltro === 'EM_ANDAMENTO' ? 'aria-current="page"' : '' ?>>Em andamento</a>
+            href="<?= BASE_URL ?>/home?status=EM_ANDAMENTO<?= htmlspecialchars($buscaQuery, ENT_QUOTES, 'UTF-8') ?>" <?= $statusFiltro === 'EM_ANDAMENTO' ? 'aria-current="page"' : '' ?>>Em andamento</a>
         <a class="btn btn-filtro <?= $statusFiltro === 'PLANEJADO' ? 'active' : '' ?>"
-            href="<?= BASE_URL ?>/home?status=PLANEJADO" <?= $statusFiltro === 'PLANEJADO' ? 'aria-current="page"' : '' ?>>Planejados</a>
+            href="<?= BASE_URL ?>/home?status=PLANEJADO<?= htmlspecialchars($buscaQuery, ENT_QUOTES, 'UTF-8') ?>" <?= $statusFiltro === 'PLANEJADO' ? 'aria-current="page"' : '' ?>>Planejados</a>
         <a class="btn btn-filtro <?= $statusFiltro === 'FINALIZADO' ? 'active' : '' ?>"
-            href="<?= BASE_URL ?>/home?status=FINALIZADO" <?= $statusFiltro === 'FINALIZADO' ? 'aria-current="page"' : '' ?>>Finalizados</a>
+            href="<?= BASE_URL ?>/home?status=FINALIZADO<?= htmlspecialchars($buscaQuery, ENT_QUOTES, 'UTF-8') ?>" <?= $statusFiltro === 'FINALIZADO' ? 'aria-current="page"' : '' ?>>Finalizados</a>
     </div>
     <form class="search" action="<?= BASE_URL ?>/home" method="get" role="search">
         <?php if ($statusFiltro !== null): ?>

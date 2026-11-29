@@ -1,0 +1,12 @@
+.draw-page { min-height: 100vh; background: #f4f7fb; }
+.draw-card { max-width: 850px; margin-inline: auto; padding: clamp(1.5rem, 5vw, 3rem); text-align: center; background: #fff; border: 1px solid #dde4ef; border-radius: 1.25rem; box-shadow: 0 1rem 3rem #03204512; }
+.draw-icon { width: 72px; height: 72px; display: grid; place-items: center; margin: 0 auto 1rem; color: #fff; background: linear-gradient(140deg, #ff6a00, #e85d00); border-radius: 50%; font-size: 2rem; }
+.draw-card h1 { color: #032045; font-weight: 700; }
+.draw-stage { min-height: 130px; display: grid; place-items: center; padding: 1rem; color: #fff; background: radial-gradient(circle at center, #0b3e7b, #032045); border-radius: 1rem; font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 700; }
+.team-chip { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .8rem; background: #f1f5fb; border: 1px solid #dde4ef; border-radius: 999px; }
+.team-chip img { width: 24px; height: 24px; object-fit: contain; }
+.draw-preview { max-height: 55vh; overflow: auto; padding: 1rem; border: 1px solid #dde4ef; border-radius: .8rem; }
+.preview-round { padding: .8rem 0; border-bottom: 1px solid #e8edf4; }
+.preview-match { display: grid; grid-template-columns: 1fr 2rem 1fr; align-items: center; padding: .35rem 0; }
+.preview-match span:last-child { text-align: right; }
+@media(prefers-reduced-motion:reduce){.draw-stage{scroll-behavior:auto;}}

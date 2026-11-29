@@ -1,5 +1,6 @@
 <?php
 use App\Controllers\AuthController;
+use App\Controllers\AcompanhamentoController;
 use App\Controllers\CampeonatosController;
 use App\Controllers\HomeController;
 
@@ -17,4 +18,37 @@ $router->post('/redefinir-senha', [AuthController::class, 'resetSave']);
 $router->post('/logout', [AuthController::class, 'logout']);
 $router->get('/registrar-campeonato', [CampeonatosController::class, 'showCreate']);
 $router->post('/registrar-campeonato', [CampeonatosController::class, 'create']);
+$router->get('/campeonatos/{id}/gerenciar', [CampeonatosController::class, 'showManagement']);
+$router->get('/campeonatos/{id}/times/novo', [CampeonatosController::class, 'showTeamForm']);
+$router->post('/campeonatos/{id}/times', [CampeonatosController::class, 'createTeam']);
+$router->post('/campeonatos/{id}/identidade', [CampeonatosController::class, 'updateChampionshipIdentity']);
+$router->post('/campeonatos/{idCampeonato}/times/{idTime}/identidade', [CampeonatosController::class, 'updateTeamIdentity']);
+$router->post('/campeonatos/{id}/excluir', [CampeonatosController::class, 'excluirCampeonato']);
+$router->post('/campeonatos/{id}/finalizar', [CampeonatosController::class, 'finalizarCampeonato']);
+$router->post('/campeonatos/{idCampeonato}/times/{idTime}/excluir', [CampeonatosController::class, 'excluirTime']);
+$router->post('/campeonatos/{idCampeonato}/times/{idTime}/atletas/{idAtleta}', [CampeonatosController::class, 'atualizarAtleta']);
+$router->post('/campeonatos/{idCampeonato}/times/{idTime}/atletas/{idAtleta}/excluir', [CampeonatosController::class, 'excluirAtleta']);
+$router->post('/campeonatos/{id}/rodadas', [CampeonatosController::class, 'createRound']);
+$router->post('/campeonatos/{id}/rodadas/excluir', [CampeonatosController::class, 'excluirRodadas']);
+$router->get('/campeonatos/{id}/sorteio', [CampeonatosController::class, 'showRoundDraw']);
+$router->post('/campeonatos/{id}/sorteio/grupos', [CampeonatosController::class, 'drawGroups']);
+$router->post('/campeonatos/{id}/sorteio/previa', [CampeonatosController::class, 'previewRoundDraw']);
+$router->post('/campeonatos/{id}/sorteio/confirmar', [CampeonatosController::class, 'createRoundDraw']);
+$router->post('/campeonatos/{id}/mata-mata/proxima-fase', [CampeonatosController::class, 'gerarProximaEtapaMataMata']);
+$router->post('/campeonatos/{id}/link-publico', [CampeonatosController::class, 'gerarLinkCampeonato']);
+$router->post('/campeonatos/{id}/rodadas/{idRodada}/partidas', [CampeonatosController::class, 'createMatch']);
+$router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/status', [CampeonatosController::class, 'updateMatchStatus']);
+$router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/editar', [CampeonatosController::class, 'editarPartida']);
+$router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/excluir', [CampeonatosController::class, 'excluirPartida']);
+$router->get('/campeonatos/{idCampeonato}/partidas/{idPartida}/sumula', [CampeonatosController::class, 'showMatchSheet']);
+$router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/sumula', [CampeonatosController::class, 'addSheetEvent']);
+$router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/link-sumula', [CampeonatosController::class, 'gerarLinkSumula']);
+$router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/link-sumula/revogar', [CampeonatosController::class, 'revogarLinkSumula']);
+$router->post('/campeonatos/{id}/link-publico/revogar', [CampeonatosController::class, 'revogarLinkPublico']);
+$router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/eventos/{idEvento}', [CampeonatosController::class, 'atualizarEvento']);
+$router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/eventos/{idEvento}/excluir', [CampeonatosController::class, 'excluirEvento']);
+$router->get('/c/{token}', [AcompanhamentoController::class, 'campeonato']);
+$router->get('/tv/{token}', [AcompanhamentoController::class, 'televisao']);
+$router->get('/sumula-compartilhada/{token}', [AcompanhamentoController::class, 'sumula']);
+$router->post('/sumula-compartilhada/{token}', [AcompanhamentoController::class, 'adicionarEventoSumula']);
 ?>

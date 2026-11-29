@@ -22,12 +22,7 @@
 <?php else: ?>
     <?php foreach ($campeonatos as $campeonato): ?>
         <?php
-        $statusInfo = match ($campeonato['status']) {
-            'PLANEJADO' => ['Planejado', 'planejado'],
-            'EM_ANDAMENTO' => ['Em andamento', 'andamento'],
-            'FINALIZADO' => ['Finalizado', 'finalizado'],
-            default => [$campeonato['status'], 'planejado'],
-        };
+        $statusInfo = \App\Core\Apresentacao::statusCampeonato($campeonato['status']);
         $dataInicio = (new DateTimeImmutable($campeonato['data_inicio']))->format('d/m/Y');
         $dataFim = $campeonato['data_fim']
             ? (new DateTimeImmutable($campeonato['data_fim']))->format('d/m/Y')
@@ -49,6 +44,16 @@
                     </p>
                 </div>
             </div>
+            <div class="camp-resumo small text-secondary mt-3 d-flex flex-wrap gap-3">
+                <span><i class="bi bi-shield me-1" aria-hidden="true"></i><?= (int)$campeonato['total_times'] ?> times</span>
+                <span><i class="bi bi-calendar-event me-1" aria-hidden="true"></i><?= (int)$campeonato['total_partidas'] ?> partidas</span>
+                <?php if (!empty($campeonato['proxima_partida'])): ?><span><i class="bi bi-clock me-1" aria-hidden="true"></i>Próxima: <?= (new DateTimeImmutable($campeonato['proxima_partida']))->format('d/m H:i') ?></span><?php endif; ?>
+            </div>
+            <div class="camp-acoes mt-3">
+                <a class="btn btn-primary btn-sm" href="<?= BASE_URL ?>/campeonatos/<?= (int) $campeonato['id'] ?>/gerenciar">
+                    <i class="bi bi-gear me-1" aria-hidden="true"></i>Gerenciar
+                </a>
+            </div>
         </article>
     <?php endforeach; ?>
 <?php endif; ?>
@@ -58,7 +63,7 @@
         <ul class="pagination justify-content-center mb-0">
             <?php if ($paginaAtual > 1): ?>
                 <li class="page-item">
-                    <a class="page-link" href="<?= BASE_URL ?>/home?pagina=<?= $paginaAtual - 1 ?>">Anterior</a>
+                    <a class="page-link" href="<?= BASE_URL ?>/home?<?= htmlspecialchars(http_build_query(array_filter(['pagina'=>$paginaAtual-1,'status'=>$statusFiltro,'busca'=>$termoBusca], static fn($v)=>$v!==null && $v!=='')), ENT_QUOTES, 'UTF-8') ?>">Anterior</a>
                 </li>
             <?php endif; ?>
 
@@ -68,7 +73,7 @@
             for ($pagina = $inicioPaginas; $pagina <= $fimPaginas; $pagina++):
             ?>
                 <li class="page-item <?= $pagina === $paginaAtual ? 'active' : '' ?>">
-                    <a class="page-link" href="<?= BASE_URL ?>/home?pagina=<?= $pagina ?>"
+                    <a class="page-link" href="<?= BASE_URL ?>/home?<?= htmlspecialchars(http_build_query(array_filter(['pagina'=>$pagina,'status'=>$statusFiltro,'busca'=>$termoBusca], static fn($v)=>$v!==null && $v!=='')), ENT_QUOTES, 'UTF-8') ?>"
                         <?= $pagina === $paginaAtual ? 'aria-current="page"' : '' ?>>
                         <?= $pagina ?>
                     </a>
@@ -77,7 +82,7 @@
 
             <?php if ($paginaAtual < $totalPaginas): ?>
                 <li class="page-item">
-                    <a class="page-link" href="<?= BASE_URL ?>/home?pagina=<?= $paginaAtual + 1 ?>">Próxima</a>
+                    <a class="page-link" href="<?= BASE_URL ?>/home?<?= htmlspecialchars(http_build_query(array_filter(['pagina'=>$paginaAtual+1,'status'=>$statusFiltro,'busca'=>$termoBusca], static fn($v)=>$v!==null && $v!=='')), ENT_QUOTES, 'UTF-8') ?>">Próxima</a>
                 </li>
             <?php endif; ?>
         </ul>

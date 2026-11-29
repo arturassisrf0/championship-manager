@@ -13,14 +13,16 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/login.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/home.css">
 
 </head>
 
 <body>
+    <?php $hideEntryButton = true; require dirname(__DIR__) . '/layouts/navbar.php'; ?>
 
     <a class="visually-hidden-focusable position-absolute p-2 bg-white" href="#login-form">Ir para o formulário de login</a>
 
-    <main class="min-vh-100 d-flex align-items-center justify-content-center p-3 p-md-4">
+    <main class="auth-main min-vh-100 d-flex align-items-center justify-content-center p-3 p-md-4">
         <section class="login-card card w-100 flex-lg-row" aria-labelledby="login-title">
 
             <aside class="brand-panel d-none d-lg-flex flex-column justify-content-center text-center col-lg-6">
@@ -30,12 +32,12 @@
             </aside>
 
             <div class="col-lg-6 p-4 p-sm-5">
-                <div class="mx-auto" style="max-width: 26rem;">
+                <div class="mx-auto auth-inner">
 
                     <img src="<?= BASE_URL ?>/assets/img/logo-12campeonatos3.webP" alt="1-2 Campeonatos" class="brand-logo brand-logo-mobile d-lg-none mb-4">
 
                     <h1 id="login-title" class="display-6 fw-bold mb-1">Pronto para entrar em campo?</h1>
-                    <p class="text-secondary mb-4" style="color: var(--muted) !important;">Entre para gerenciar seus campeonatos.</p>
+                    <p class="text-secondary auth-description mb-4">Entre para gerenciar seus campeonatos.</p>
 
                     <?php if (!empty($erro)): ?>
                         <p class="alert alert-danger" role="alert"><?= htmlspecialchars($erro, ENT_QUOTES, 'UTF-8') ?></p>
@@ -88,7 +90,7 @@
                         </button>
                     </form>
 
-                    <p class="text-center small mt-4 mb-0" style="color: var(--muted);">
+                    <p class="text-center small mt-4 mb-0 auth-footer">
                         Ainda não tem conta?
                         <a href="/register" class="link-quiet fw-semibold">Criar uma conta</a>
                     </p>

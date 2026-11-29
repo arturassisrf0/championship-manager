@@ -25,7 +25,7 @@ class HomeController extends Controller
         $campeonatosModel = new CampeonatosModel();
         $dataAtual = new \DateTimeImmutable('now', new \DateTimeZone('America/Sao_Paulo'));
 
-        $campeonatosModel->iniciarCampeonatosNaData(
+        $campeonatosIniciados = $campeonatosModel->iniciarCampeonatosNaData(
             $usuarioId,
             $dataAtual->format('Y-m-d')
         );
@@ -66,6 +66,10 @@ class HomeController extends Controller
             'termoBusca' => $termoBusca,
             'paginaAtual' => $paginaAtual,
             'totalPaginas' => $totalPaginas,
+            'totalCampeonatos' => $totalCampeonatos,
+            'proximasPartidas' => $campeonatosModel->proximasPartidasPorOrganizador($usuarioId, 6),
+            'sucessoHome' => $_SESSION['sucesso_home'] ?? (($campeonatosIniciados > 0) ? $campeonatosIniciados . ' campeonato(s) iniciou(aram) automaticamente pela data de inicio.' : null),
         ]);
+        unset($_SESSION['sucesso_home']);
     }
 }

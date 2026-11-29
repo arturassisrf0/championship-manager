@@ -1,0 +1,165 @@
+<?php
+
+namespace App\Models;
+
+use PDO;
+use PDOException;
+
+class TimesModel
+{
+    public function atualizarAtleta(int $idTime,int $idAtleta,string $nome,int $numero,string $posicao): bool
+    {
+        global $pdo;
+        try {
+            $pdo->beginTransaction();
+            $stmt=$pdo->prepare('UPDATE tb_atletas a SET nome=:nome FROM tb_time_atletas ta WHERE ta.id_atleta=a.id AND ta.id_time=:time AND a.id=:atleta');
+            $stmt->execute([':nome'=>$nome,':time'=>$idTime,':atleta'=>$idAtleta]);
+            if ($stmt->rowCount()!==1) { $pdo->rollBack(); return false; }
+            $stmt=$pdo->prepare('UPDATE tb_time_atletas SET numero=:numero,posicao=:posicao WHERE id_time=:time AND id_atleta=:atleta');
+            $stmt->execute([':numero'=>$numero,':posicao'=>$posicao,':time'=>$idTime,':atleta'=>$idAtleta]);
+            $pdo->commit(); return true;
+        } catch (PDOException $e) { if($pdo->inTransaction())$pdo->rollBack(); error_log('Erro ao editar atleta: '.$e->getMessage()); return false; }
+    }
+
+    public function excluirAtleta(int $idTime,int $idAtleta): bool
+    {
+        global $pdo;
+        try {
+            $pdo->beginTransaction();
+            $check=$pdo->prepare('SELECT 1 FROM tb_time_atletas WHERE id_time=:time AND id_atleta=:atleta FOR UPDATE');
+            $check->execute([':time'=>$idTime,':atleta'=>$idAtleta]);
+            if (!$check->fetchColumn()) { $pdo->rollBack(); return false; }
+            $eventos=$pdo->prepare('SELECT COUNT(*) FROM tb_eventos_partida WHERE id_atleta=:atleta');
+            $eventos->execute([':atleta'=>$idAtleta]);
+            if ((int)$eventos->fetchColumn()>0) { $pdo->rollBack(); return false; }
+            $pdo->prepare('DELETE FROM tb_time_atletas WHERE id_time=:time AND id_atleta=:atleta')->execute([':time'=>$idTime,':atleta'=>$idAtleta]);
+            $pdo->prepare('DELETE FROM tb_atletas WHERE id=:atleta')->execute([':atleta'=>$idAtleta]);
+            $pdo->commit(); return true;
+        } catch (PDOException $e) { if($pdo->inTransaction())$pdo->rollBack(); error_log('Erro ao excluir atleta: '.$e->getMessage()); return false; }
+    }
+
+    public function excluirTime(int $idTime,int $idCampeonato): bool
+    {
+        global $pdo;
+        try {
+            $pdo->beginTransaction();
+            $jogos=$pdo->prepare('SELECT COUNT(*) FROM tb_partidas WHERE id_time_mandante=:mandante OR id_time_visitante=:visitante');
+            $jogos->execute([':mandante'=>$idTime,':visitante'=>$idTime]);
+            if ((int)$jogos->fetchColumn()>0) { $pdo->rollBack(); return false; }
+            $ids=$pdo->prepare('SELECT id_atleta FROM tb_time_atletas WHERE id_time=:time'); $ids->execute([':time'=>$idTime]); $atletas=$ids->fetchAll(PDO::FETCH_COLUMN);
+            $del=$pdo->prepare('DELETE FROM tb_times WHERE id=:time AND id_campeonato=:campeonato'); $del->execute([':time'=>$idTime,':campeonato'=>$idCampeonato]);
+            if ($del->rowCount()!==1) { $pdo->rollBack(); return false; }
+            foreach($atletas as $idAtleta) $pdo->prepare('DELETE FROM tb_atletas WHERE id=:id')->execute([':id'=>$idAtleta]);
+            $pdo->commit(); return true;
+        } catch (PDOException $e) { if($pdo->inTransaction())$pdo->rollBack(); error_log('Erro ao excluir time: '.$e->getMessage()); return false; }
+    }
+
+    public function atualizarIdentidade(int $idTime, int $idCampeonato, string $nome, string $imagemUrl): bool
+    {
+        global $pdo;
+        try {
+            $stmt = $pdo->prepare('UPDATE tb_times SET nome = :nome, imagem_url = :imagem WHERE id = :time AND id_campeonato = :campeonato');
+            $stmt->execute([':nome'=>$nome, ':imagem'=>$imagemUrl, ':time'=>$idTime, ':campeonato'=>$idCampeonato]);
+            return $stmt->rowCount() === 1;
+        } catch (PDOException $e) {
+            error_log('Erro ao atualizar identidade do time: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    public function listarPorCampeonato(int $idCampeonato): array|false
+    {
+        global $pdo;
+
+        try {
+            $stmt = $pdo->prepare(
+                'SELECT id, nome, imagem_url FROM tb_times WHERE id_campeonato = :id_campeonato ORDER BY nome'
+            );
+            $stmt->execute([':id_campeonato' => $idCampeonato]);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log('Erro ao listar times: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    public function listarAtletasPorTime(int $idTime): array|false
+    {
+        global $pdo;
+
+        try {
+            $stmt = $pdo->prepare(
+                'SELECT a.id, a.nome, ta.numero, ta.posicao
+                 FROM tb_time_atletas ta
+                 JOIN tb_atletas a ON a.id = ta.id_atleta
+                 WHERE ta.id_time = :id_time
+                 ORDER BY ta.numero'
+            );
+            $stmt->execute([':id_time' => $idTime]);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log('Erro ao listar atletas do time: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    public function buscarPorIdNoCampeonato(int $idTime, int $idCampeonato): array|false
+    {
+        global $pdo;
+
+        try {
+            $stmt = $pdo->prepare(
+                'SELECT id, id_campeonato, nome, imagem_url FROM tb_times
+                 WHERE id = :id_time AND id_campeonato = :id_campeonato'
+            );
+            $stmt->execute([':id_time' => $idTime, ':id_campeonato' => $idCampeonato]);
+            return $stmt->fetch(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log('Erro ao buscar time: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    public function registrarComAtletas(int $idCampeonato, string $nome, array $atletas, string $imagemUrl = ''): int|false
+    {
+        global $pdo;
+
+        try {
+            $pdo->beginTransaction();
+
+            $stmtTime = $pdo->prepare(
+                'INSERT INTO tb_times (id_campeonato, nome, imagem_url)
+                 VALUES (:id_campeonato, :nome, :imagem_url) RETURNING id'
+            );
+            $stmtTime->execute([':id_campeonato' => $idCampeonato, ':nome' => $nome, ':imagem_url' => $imagemUrl]);
+            $idTime = (int) $stmtTime->fetchColumn();
+
+            $stmtAtleta = $pdo->prepare('INSERT INTO tb_atletas (nome) VALUES (:nome) RETURNING id');
+            $stmtVinculo = $pdo->prepare(
+                'INSERT INTO tb_time_atletas (id_time, id_atleta, numero, posicao)
+                 VALUES (:id_time, :id_atleta, :numero, :posicao)'
+            );
+
+            foreach ($atletas as $atleta) {
+                $stmtAtleta->execute([':nome' => $atleta['nome']]);
+                $idAtleta = (int) $stmtAtleta->fetchColumn();
+
+                $stmtVinculo->execute([
+                    ':id_time' => $idTime,
+                    ':id_atleta' => $idAtleta,
+                    ':numero' => $atleta['numero'],
+                    ':posicao' => $atleta['posicao'],
+                ]);
+            }
+
+            $pdo->commit();
+            return $idTime;
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('Erro ao registrar time e atletas: ' . $e->getMessage());
+            return false;
+        }
+    }
+}

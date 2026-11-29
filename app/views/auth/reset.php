@@ -11,9 +11,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/login.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/home.css">
 </head>
 <body>
-    <main class="min-vh-100 d-flex align-items-center justify-content-center p-3 p-md-4">
+    <?php require dirname(__DIR__) . '/layouts/navbar.php'; ?>
+    <main class="auth-main min-vh-100 d-flex align-items-center justify-content-center p-3 p-md-4">
         <section class="login-card card w-100 flex-lg-row" aria-labelledby="reset-title">
             <aside class="brand-panel d-none d-lg-flex flex-column justify-content-center text-center col-lg-6">
                 <img src="<?= BASE_URL ?>/assets/img/logo-12campeonatos3.webP" alt="1-2 Campeonatos" class="brand-logo mb-4">
@@ -21,10 +23,10 @@
                 <p class="lead-text mb-0">Escolha uma senha nova e segura para sua conta.</p>
             </aside>
             <div class="col-lg-6 p-4 p-sm-5">
-                <div class="mx-auto" style="max-width: 26rem;">
+                <div class="mx-auto auth-inner">
                     <img src="<?= BASE_URL ?>/assets/img/logo-12campeonatos3.webP" alt="1-2 Campeonatos" class="brand-logo brand-logo-mobile d-lg-none mb-4">
                     <h1 id="reset-title" class="display-6 fw-bold mb-1">Criar nova senha</h1>
-                    <p class="mb-4" style="color: var(--muted);">Use pelo menos 8 caracteres.</p>
+                    <p class="auth-description mb-4">Use pelo menos 8 caracteres.</p>
                     <?php if (!empty($erro)): ?>
                         <p class="alert alert-danger" role="alert"><?= htmlspecialchars($erro, ENT_QUOTES, 'UTF-8') ?></p>
                     <?php endif; ?>

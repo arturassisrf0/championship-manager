@@ -1,0 +1,9 @@
+body { min-height: 100vh; background: #f4f7fb; color: #14233b; }
+.sheet-card { padding: 1.25rem; background: #fff; border: 1px solid #dde4ef; border-radius: .9rem; }
+.scoreboard { padding: 1.5rem; color: #fff; background: linear-gradient(130deg, #032045, #0b3e7b); border-radius: 1rem; text-align: center; }
+.score-number { font-size: clamp(2.2rem, 6vw, 3.5rem); font-weight: 700; }
+.sheet-team-logo { width: 56px; height: 56px; margin: 0 auto .5rem; object-fit: contain; }
+
+.sheet-card .btn, .sheet-card summary, .sheet-card .form-control, .sheet-card .form-select { min-height: 44px; }
+.sheet-card summary { display: inline-flex; align-items: center; cursor: pointer; }
+@media (max-width: 575.98px) { .sheet-card { padding: 1rem; } .score-number { font-size: 3rem; } .sheet-card .btn { width: 100%; } }
