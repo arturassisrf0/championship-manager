@@ -341,7 +341,15 @@
             });
         });
 
-        const tab = Array.from(document.querySelectorAll('[data-bs-target]')).find(function (element) {
+        const tabs = Array.from(document.querySelectorAll('[data-bs-toggle="tab"]'));
+        tabs.forEach(function (element) {
+            element.addEventListener('shown.bs.tab', function (event) {
+                const target = event.target.getAttribute('data-bs-target');
+                if (target) window.history.replaceState(null, '', target);
+            });
+        });
+
+        const tab = tabs.find(function (element) {
             return element.getAttribute('data-bs-target') === window.location.hash;
         });
         if (tab && window.bootstrap && window.bootstrap.Tab) {

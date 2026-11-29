@@ -263,4 +263,4 @@ Este guia cobre os métodos PHP nomeados da aplicação e as funções JavaScrip
 | `atualizarNumeros()` | Recalcula os números de camisa disponíveis nos campos dos atletas. |
 | `initializeDrawAnimation()` | Anima o sorteio antes de enviar o formulário de confrontos. |
 | `initializeMatchSheet()` | Sugere o minuto inicial do evento quando a partida está em andamento. |
-| `initializeManagement()` | Configura confirmações, atualização de partidas, cópia de links e navegação das abas. |
+| `initializeManagement()` | Configura confirmações, atualização de partidas, cópia de links e navegação das abas; mantém a aba ativa no fragmento da URL para restaurá-la ao atualizar. |
