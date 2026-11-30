@@ -131,7 +131,7 @@ class CampeonatosModel
     {
         global $pdo;
         try {
-            $stmt = $pdo->prepare('SELECT id, nome, data_inicio, data_fim, status, local, descricao, imagem_url, formato, turnos, quantidade_grupos, classificados_por_grupo FROM tb_campeonatos WHERE token_publico_hash = :token');
+            $stmt = $pdo->prepare('SELECT id, nome, data_inicio, data_fim, status, local, descricao, imagem_url, formato, turnos, quantidade_grupos, classificados_por_grupo, categoria, data_referencia, criterios_desempate, regulamento_nome, regulamento_caminho FROM tb_campeonatos WHERE token_publico_hash = :token');
             $stmt->execute([':token' => $tokenHash]);
             return $stmt->fetch(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
@@ -159,7 +159,7 @@ class CampeonatosModel
 
         try {
             $stmt = $pdo->prepare(
-                'SELECT id, nome, data_inicio, data_fim, status, local, descricao, imagem_url, formato, turnos, quantidade_grupos, classificados_por_grupo,
+                'SELECT id, nome, data_inicio, data_fim, status, local, descricao, imagem_url, formato, turnos, quantidade_grupos, classificados_por_grupo, categoria, data_referencia, criterios_desempate, regulamento_nome, regulamento_caminho, token_inscricao_hash, inscricao_limite, valor_inscricao,
                         (token_publico_hash IS NOT NULL) AS tem_link_publico
                  FROM tb_campeonatos
                  WHERE id = :id AND id_organizador = :id_organizador'
@@ -283,14 +283,17 @@ class CampeonatosModel
         string $formato = 'PONTOS_CORRIDOS',
         int $turnos = 1,
         int $quantidadeGrupos = 2,
-        int $classificadosPorGrupo = 2
+        int $classificadosPorGrupo = 2,
+        string $categoria = 'Livre',
+        ?string $dataReferencia = null,
+        array $criterios = []
     ): int|false {
         global $pdo;
 
         try {
             $stmt = $pdo->prepare(
-                "INSERT INTO tb_campeonatos (nome, data_inicio, data_fim, status, id_organizador, local, descricao, imagem_url, formato, turnos, quantidade_grupos, classificados_por_grupo)
-                 VALUES (:nome, :data_inicio, :data_fim, 'PLANEJADO', :id_organizador, :local, :descricao, :imagem_url, :formato, :turnos, :quantidade_grupos, :classificados_por_grupo)
+                "INSERT INTO tb_campeonatos (nome, data_inicio, data_fim, status, id_organizador, local, descricao, imagem_url, formato, turnos, quantidade_grupos, classificados_por_grupo, categoria, data_referencia, criterios_desempate)
+                 VALUES (:nome, :data_inicio, :data_fim, 'PLANEJADO', :id_organizador, :local, :descricao, :imagem_url, :formato, :turnos, :quantidade_grupos, :classificados_por_grupo, :categoria, :data_referencia, CAST(:criterios AS JSONB))
                  RETURNING id"
             );
             $stmt->execute([
@@ -305,6 +308,9 @@ class CampeonatosModel
                 ':turnos' => $turnos,
                 ':quantidade_grupos' => $quantidadeGrupos,
                 ':classificados_por_grupo' => $classificadosPorGrupo,
+                ':categoria' => $categoria,
+                ':data_referencia' => $dataReferencia,
+                ':criterios' => json_encode($criterios, JSON_UNESCAPED_UNICODE),
             ]);
 
             return (int) $stmt->fetchColumn();
@@ -356,6 +362,70 @@ class CampeonatosModel
             return $stmt->rowCount();
         } catch (PDOException $e) {
             error_log('Erro ao iniciar campeonatos pela data: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    public function salvarLinkInscricao(int $idCampeonato, int $idOrganizador, ?string $tokenHash, ?string $limite, float $valorInscricao): bool
+    {
+        global $pdo;
+        try {
+            $stmt = $pdo->prepare(
+                'UPDATE tb_campeonatos
+                 SET token_inscricao_hash = :token,
+                     inscricao_limite = :limite,
+                     valor_inscricao = :valor
+                 WHERE id = :id AND id_organizador = :organizador'
+            );
+            $stmt->execute([
+                ':token' => $tokenHash,
+                ':limite' => $limite,
+                ':valor' => $valorInscricao,
+                ':id' => $idCampeonato,
+                ':organizador' => $idOrganizador,
+            ]);
+            return $stmt->rowCount() === 1;
+        } catch (PDOException $e) {
+            error_log('Erro ao salvar link de inscrição: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    public function revogarLinkInscricao(int $idCampeonato, int $idOrganizador): bool
+    {
+        global $pdo;
+        try {
+            $stmt = $pdo->prepare(
+                'UPDATE tb_campeonatos
+                 SET token_inscricao_hash = NULL,
+                     inscricao_limite = NULL
+                 WHERE id = :id AND id_organizador = :organizador'
+            );
+            $stmt->execute([
+                ':id' => $idCampeonato,
+                ':organizador' => $idOrganizador,
+            ]);
+            return $stmt->rowCount() === 1;
+        } catch (PDOException $e) {
+            error_log('Erro ao revogar link de inscrição: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    public function buscarPorTokenInscricao(string $tokenHash): array|false
+    {
+        global $pdo;
+        try {
+            $stmt = $pdo->prepare(
+                'SELECT id, nome, data_inicio, data_fim, categoria, data_referencia, inscricao_limite,
+                        valor_inscricao
+                 FROM tb_campeonatos
+                 WHERE token_inscricao_hash = :token'
+            );
+            $stmt->execute([':token' => $tokenHash]);
+            return $stmt->fetch(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log('Erro ao buscar campeonato por link de inscrição: ' . $e->getMessage());
             return false;
         }
     }

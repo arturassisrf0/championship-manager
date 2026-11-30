@@ -7,9 +7,16 @@ use App\Models\CampeonatosModel;
 use App\Models\PartidasModel;
 use App\Models\RodadasModel;
 use App\Models\TimesModel;
+use App\Models\LocaisModel;
+use App\Models\CampeonatoConfiguracaoModel;
+use PDO;
 
 class CampeonatosController extends BaseCampeonatoController
 {
+    public function __construct(private PDO $pdo)
+    {
+    }
+
     public function showManagement(string $id): void
     {
         $this->exigirLogin();
@@ -110,6 +117,13 @@ class CampeonatosController extends BaseCampeonatoController
         }
         $exibirClassificacao = in_array($formato, ['PONTOS_CORRIDOS', 'FASE_GRUPOS', 'GRUPOS_MATA_MATA'], true);
         $this->garantirTokenCsrf();
+        $locais = (new LocaisModel($this->pdo))->listar($campeonatoId);
+        if ($locais === false) {
+            http_response_code(500);
+            echo 'Não foi possível carregar os locais.';
+            return;
+        }
+        $criterios = (new CampeonatoConfiguracaoModel($this->pdo))->criterios($campeonatoId);
         $this->view('campeonatos/gerenciar', [
             'campeonato' => $campeonato,
             'campeonatoId' => $campeonatoId,
@@ -126,8 +140,12 @@ class CampeonatosController extends BaseCampeonatoController
             'linkPublico' => $_SESSION['links_publicos'][$campeonatoId] ?? null,
             'linksSumula' => $_SESSION['links_sumula_gerados'][$campeonatoId] ?? [],
             'sorteioConcluido' => $_SESSION['sorteio_concluido'] ?? null,
+            'locais' => $locais,
+            'criteriosDesempate' => $criterios,
+            'avisoConfiguracao' => $_SESSION['aviso_configuracao'] ?? null,
+            'linkInscricao' => $_SESSION['link_inscricao'][$campeonatoId] ?? null,
         ]);
-        unset($_SESSION['sucesso_gerenciamento'], $_SESSION['erro_gerenciamento'], $_SESSION['sorteio_concluido']);
+        unset($_SESSION['sucesso_gerenciamento'], $_SESSION['erro_gerenciamento'], $_SESSION['sorteio_concluido'], $_SESSION['aviso_configuracao']);
     }
 
     public function updateChampionshipIdentity(string $id): void

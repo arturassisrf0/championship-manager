@@ -4,9 +4,15 @@ namespace App\Controllers;
 
 use App\Models\PartidasModel;
 use App\Models\TimesModel;
+use App\Models\LocaisModel;
+use PDO;
 
 class PartidasController extends BaseCampeonatoController
 {
+    public function __construct(private PDO $pdo)
+    {
+    }
+
     public function editarPartida(string $idCampeonato, string $idPartida): void
     {
         $this->exigirLogin();
@@ -23,9 +29,12 @@ class PartidasController extends BaseCampeonatoController
         $away = filter_var($_POST['id_time_visitante'] ?? null, FILTER_VALIDATE_INT);
         $date = (string) ($_POST['data_hora'] ?? '');
         $dateObj = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $date);
+        $local = filter_var($_POST['id_local'] ?? null, FILTER_VALIDATE_INT);
+        $idLocal = $local === false ? null : $local;
         if (
             !$match || (int) $match['id_campeonato'] !== $cid || $home === false || $away === false || $home === $away || !$dateObj || $dateObj->format('Y-m-d\TH:i') !== $date
-            || !(new PartidasModel())->atualizarDados($pid, (int) $_SESSION['usuario_id'], $home, $away, $dateObj->format('Y-m-d H:i:s'))
+            || ($idLocal !== null && !(new LocaisModel($this->pdo))->pertence($idLocal, $cid))
+            || !(new PartidasModel())->atualizarDados($pid, (int) $_SESSION['usuario_id'], $home, $away, $dateObj->format('Y-m-d H:i:s'), $idLocal)
         )
             $this->voltarComErro($cid, 'Confira a data e o horário da partida. Só partidas agendadas podem ser editadas.');
         $_SESSION['sucesso_gerenciamento'] = 'Partida atualizada.';

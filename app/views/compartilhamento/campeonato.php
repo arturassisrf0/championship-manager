@@ -10,9 +10,13 @@
     <main class="container py-4 py-lg-5">
         <header class="public-hero">
             <?php if (!empty($campeonato['imagem_url'])): ?><img class="championship-logo" src="<?= htmlspecialchars($campeonato['imagem_url'], ENT_QUOTES, 'UTF-8') ?>" alt="Emblema de <?= htmlspecialchars($campeonato['nome'], ENT_QUOTES, 'UTF-8') ?>" referrerpolicy="no-referrer"><?php endif; ?>
-            <div><p class="text-uppercase small text-white-50 mb-1">Acompanhamento público</p><h1><?= htmlspecialchars($campeonato['nome'], ENT_QUOTES, 'UTF-8') ?></h1><p class="mb-0"><?= htmlspecialchars($campeonato['local'], ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($campeonato['status'], ENT_QUOTES, 'UTF-8') ?></p></div>
+            <div><p class="text-uppercase small text-white-50 mb-1">Acompanhamento público</p><h1><?= htmlspecialchars($campeonato['nome'], ENT_QUOTES, 'UTF-8') ?></h1><p class="mb-0"><?= htmlspecialchars($campeonato['categoria'] ?? 'Livre', ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($campeonato['local'], ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($campeonato['status'], ENT_QUOTES, 'UTF-8') ?></p></div>
             <a class="btn btn-outline-light ms-lg-auto" href="<?= BASE_URL ?>/tv/<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>"><i class="bi bi-tv me-1"></i>Modo telão</a>
         </header>
+
+        <?php if (!empty($campeonato['regulamento_nome'])): ?>
+            <a class="btn btn-primary mt-3" href="<?= BASE_URL ?>/c/<?= rawurlencode($token) ?>/regulamento"><i class="bi bi-download me-1" aria-hidden="true"></i>Baixar regulamento</a>
+        <?php endif; ?>
 
         <section class="public-card mt-4"><h2 class="h3">Times</h2><div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3">
             <?php foreach ($times as $time): ?><div class="col"><article class="team-public-card"><?php if (!empty($time['imagem_url'])): ?><img src="<?= htmlspecialchars($time['imagem_url'], ENT_QUOTES, 'UTF-8') ?>" alt="" loading="lazy" referrerpolicy="no-referrer"><?php else: ?><span class="team-placeholder"><i class="bi bi-shield"></i></span><?php endif; ?><div><strong><?= htmlspecialchars($time['nome'], ENT_QUOTES, 'UTF-8') ?></strong><small><?= count($time['atletas']) ?> atletas</small></div></article></div><?php endforeach; ?>

@@ -7,11 +7,11 @@ use PDOException;
 
 class PartidasModel
 {
-    public function atualizarDados(int $idPartida, int $idOrganizador, int $idMandante, int $idVisitante, string $dataHora): bool
+    public function atualizarDados(int $idPartida, int $idOrganizador, int $idMandante, int $idVisitante, string $dataHora, ?int $idLocal = null): bool
     {
         global $pdo;
         try {
-            $stmt=$pdo->prepare("UPDATE tb_partidas p SET id_time_mandante=:mandante_update,id_time_visitante=:visitante_update,data_hora=:data
+            $stmt=$pdo->prepare("UPDATE tb_partidas p SET id_time_mandante=:mandante_update,id_time_visitante=:visitante_update,data_hora=:data,id_local=:local
                 FROM tb_rodadas r JOIN tb_campeonatos c ON c.id=r.id_campeonato
                 JOIN tb_times tm ON tm.id=:mandante_check AND tm.id_campeonato=c.id
                 JOIN tb_times tv ON tv.id=:visitante_check AND tv.id_campeonato=c.id
@@ -26,6 +26,7 @@ class PartidasModel
                 ':organizador' => $idOrganizador,
                 ':mandante_compare' => $idMandante,
                 ':visitante_compare' => $idVisitante,
+                ':local' => $idLocal,
             ]);
             return $stmt->rowCount()===1;
         } catch (PDOException $e) { error_log('Erro ao editar partida: '.$e->getMessage()); return false; }
@@ -79,7 +80,7 @@ class PartidasModel
         try {
             $stmt = $pdo->prepare(
                 'SELECT p.id, p.id_rodada, p.id_time_vencedor, r.numero AS numero_rodada, r.fase, r.etapa, r.grupo, p.gols_time_mandante, p.gols_time_visitante,
-                        p.data_hora, p.status, (p.token_sumula_hash IS NOT NULL) AS tem_link_sumula,
+                        p.data_hora, p.status, p.id_local, (p.token_sumula_hash IS NOT NULL) AS tem_link_sumula,
                         tm.id AS id_time_mandante, tm.nome AS time_mandante, tm.imagem_url AS imagem_mandante,
                         tv.id AS id_time_visitante, tv.nome AS time_visitante, tv.imagem_url AS imagem_visitante
                  FROM tb_partidas p JOIN tb_rodadas r ON r.id = p.id_rodada
@@ -96,14 +97,14 @@ class PartidasModel
         }
     }
 
-    public function criar(int $idRodada, int $idMandante, int $idVisitante, string $dataHora): int|false
+    public function criar(int $idRodada, int $idMandante, int $idVisitante, string $dataHora, ?int $idLocal = null): int|false
     {
         global $pdo;
 
         try {
             $stmt = $pdo->prepare(
-                "INSERT INTO tb_partidas (id_rodada, id_time_mandante, id_time_visitante, data_hora, status)
-                 VALUES (:id_rodada, :mandante, :visitante, :data_hora, 'AGENDADA')
+                "INSERT INTO tb_partidas (id_rodada, id_time_mandante, id_time_visitante, data_hora, status, id_local)
+                 VALUES (:id_rodada, :mandante, :visitante, :data_hora, 'AGENDADA', :local)
                  RETURNING id"
             );
             $stmt->execute([
@@ -111,6 +112,7 @@ class PartidasModel
                 ':mandante' => $idMandante,
                 ':visitante' => $idVisitante,
                 ':data_hora' => $dataHora,
+                ':local' => $idLocal,
             ]);
             return (int) $stmt->fetchColumn();
         } catch (PDOException $e) {
@@ -126,7 +128,7 @@ class PartidasModel
         try {
             $stmt = $pdo->prepare(
                 'SELECT p.id, p.id_rodada, p.id_time_vencedor, p.gols_time_mandante, p.gols_time_visitante,
-                        p.data_hora, p.status, (p.token_sumula_hash IS NOT NULL) AS tem_link_sumula, r.numero AS numero_rodada, r.fase, r.etapa, r.grupo,
+                        p.data_hora, p.status, p.id_local, (p.token_sumula_hash IS NOT NULL) AS tem_link_sumula, r.numero AS numero_rodada, r.fase, r.etapa, r.grupo,
                         c.id AS id_campeonato, c.nome AS nome_campeonato,
                         tm.id AS id_time_mandante, tm.nome AS time_mandante, tm.imagem_url AS imagem_mandante,
                         tv.id AS id_time_visitante, tv.nome AS time_visitante, tv.imagem_url AS imagem_visitante

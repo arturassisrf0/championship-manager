@@ -5,9 +5,15 @@ namespace App\Controllers;
 use App\Models\PartidasModel;
 use App\Models\RodadasModel;
 use App\Models\TimesModel;
+use App\Models\LocaisModel;
+use PDO;
 
 class RodadasController extends BaseCampeonatoController
 {
+    public function __construct(private PDO $pdo)
+    {
+    }
+
     public function createRound(string $id): void
     {
         $this->exigirLogin();
@@ -299,10 +305,12 @@ class RodadasController extends BaseCampeonatoController
         $away = filter_var($_POST['id_time_visitante'] ?? null, FILTER_VALIDATE_INT);
         $date = (string) ($_POST['data_hora'] ?? '');
         $dateObj = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $date);
+        $local = filter_var($_POST['id_local'] ?? null, FILTER_VALIDATE_INT);
+        $idLocal = $local === false ? null : $local;
         $teams = new TimesModel();
-        if ($home === false || $away === false || $home === $away || !$teams->buscarPorIdNoCampeonato($home, $cid) || !$teams->buscarPorIdNoCampeonato($away, $cid) || !$dateObj || $dateObj->format('Y-m-d\TH:i') !== $date)
+        if ($home === false || $away === false || $home === $away || !$teams->buscarPorIdNoCampeonato($home, $cid) || !$teams->buscarPorIdNoCampeonato($away, $cid) || !$dateObj || $dateObj->format('Y-m-d\TH:i') !== $date || ($idLocal !== null && !(new LocaisModel($this->pdo))->pertence($idLocal, $cid)))
             $this->voltarComErro($cid, 'Selecione dois times diferentes e uma data válida.');
-        if (!(new PartidasModel())->criar($rid, $home, $away, $dateObj->format('Y-m-d H:i:s')))
+        if (!(new PartidasModel())->criar($rid, $home, $away, $dateObj->format('Y-m-d H:i:s'), $idLocal))
             $this->voltarComErro($cid, 'Não foi possível agendar a partida.');
         $_SESSION['sucesso_gerenciamento'] = 'Partida agendada.';
         header('Location: ' . BASE_URL . '/campeonatos/' . $cid . '/gerenciar#rodadas');

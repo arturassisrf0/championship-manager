@@ -3,11 +3,20 @@
 namespace App\Controllers;
 
 use App\Core\UploadImagem;
+use App\Domain\CategoriaSub;
+use App\Domain\CriteriosDesempate;
+use App\Domain\ModeloDescricao;
 use App\Models\CampeonatosModel;
+use App\Models\LocaisModel;
 use App\Models\User;
+use PDO;
 
 class CadastroCampeonatoController extends BaseCampeonatoController
 {
+    public function __construct(private PDO $pdo)
+    {
+    }
+
     public function showCreate(): void
     {
         $this->exigirLogin();
@@ -48,6 +57,12 @@ class CadastroCampeonatoController extends BaseCampeonatoController
         $turnos = filter_var($_POST['turnos'] ?? 1, FILTER_VALIDATE_INT);
         $quantidadeGrupos = filter_var($_POST['quantidade_grupos'] ?? 2, FILTER_VALIDATE_INT);
         $classificadosPorGrupo = filter_var($_POST['classificados_por_grupo'] ?? 2, FILTER_VALIDATE_INT);
+        $categoria = trim((string) ($_POST['categoria'] ?? 'Livre'));
+        $anoReferencia = trim((string) ($_POST['ano_referencia'] ?? substr($dataInicio, 0, 4)));
+        $dataReferencia = $anoReferencia !== '' ? CategoriaSub::dataPadrao($anoReferencia) : '';
+        if (preg_match('/^\d{4}$/', $anoReferencia) !== 1) {
+            $dataReferencia = '';
+        }
 
         $_SESSION['dados_campeonato'] = [
             'nome' => $nome,
@@ -60,6 +75,8 @@ class CadastroCampeonatoController extends BaseCampeonatoController
             'turnos' => $turnos === false ? 1 : $turnos,
             'quantidade_grupos' => $quantidadeGrupos === false ? 2 : $quantidadeGrupos,
             'classificados_por_grupo' => $classificadosPorGrupo === false ? 2 : $classificadosPorGrupo,
+            'categoria' => $categoria,
+            'ano_referencia' => $anoReferencia,
         ];
 
         $inicioValido = $this->dataValida($dataInicio);
@@ -71,8 +88,10 @@ class CadastroCampeonatoController extends BaseCampeonatoController
             || !$inicioValido || !$fimValido
             || !in_array($formato, ['PONTOS_CORRIDOS', 'FASE_GRUPOS', 'MATA_MATA', 'GRUPOS_MATA_MATA'], true)
             || !in_array($turnos, [1, 2], true)
-            || !is_int($quantidadeGrupos) || $quantidadeGrupos < 2 || $quantidadeGrupos > 8
-            || !is_int($classificadosPorGrupo) || !in_array($classificadosPorGrupo, [1, 2], true)
+            || !is_int($quantidadeGrupos) || $quantidadeGrupos < 1 || $quantidadeGrupos > 8
+            || !is_int($classificadosPorGrupo) || $classificadosPorGrupo < 1
+            || !CategoriaSub::valida($categoria)
+            || $dataReferencia === ''
             || ($formato === 'GRUPOS_MATA_MATA' && (!in_array($quantidadeGrupos, [2, 4, 8], true) || $classificadosPorGrupo !== 2))
         ) {
             $_SESSION['erro_campeonato'] = 'Confira o nome, o local, a descrição e as datas informadas.';
@@ -106,13 +125,35 @@ class CadastroCampeonatoController extends BaseCampeonatoController
             $formato,
             $turnos,
             $quantidadeGrupos,
-            $classificadosPorGrupo
+            $classificadosPorGrupo,
+            $categoria,
+            $dataReferencia,
+            CriteriosDesempate::PADRAO
         );
 
         if ($id === false) {
             $_SESSION['erro_campeonato'] = 'Não foi possível criar o campeonato. Tente novamente.';
             header('Location: ' . BASE_URL . '/registrar-campeonato');
             exit;
+        }
+
+        $nomesLocais = $_POST['local_nome'] ?? [];
+        $enderecosLocais = $_POST['local_endereco'] ?? [];
+        $ordensLocais = $_POST['local_ordem'] ?? [];
+        if (is_array($nomesLocais)) {
+            $locais = new LocaisModel($this->pdo);
+            foreach ($nomesLocais as $indice => $nomeLocal) {
+                $nomeLocal = trim((string) $nomeLocal);
+                if ($nomeLocal === '') {
+                    continue;
+                }
+                $enderecoLocal = trim((string) ($enderecosLocais[$indice] ?? ''));
+                $ordemLocal = filter_var($ordensLocais[$indice] ?? $indice + 1, FILTER_VALIDATE_INT);
+                if ($ordemLocal === false) {
+                    $ordemLocal = $indice + 1;
+                }
+                $locais->criar($id, $nomeLocal, $enderecoLocal, $ordemLocal);
+            }
         }
 
         unset($_SESSION['dados_campeonato']);

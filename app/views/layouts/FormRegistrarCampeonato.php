@@ -50,7 +50,37 @@
                         <label class="form-label" for="registro-descricao">Descrição <span class="fw-normal text-secondary">(opcional)</span></label>
                         <textarea class="form-control" id="registro-descricao" name="descricao" rows="3" maxlength="10000"
                             placeholder="Conte um pouco sobre o campeonato"><?= htmlspecialchars($dados['descricao'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
+                        <button class="btn btn-sm btn-outline-secondary mt-2" type="button" data-modelo-descricao>Usar modelo pronto</button>
                     </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="registro-categoria">Categoria / SUB</label>
+                            <select class="form-select" id="registro-categoria" name="categoria" required>
+                                <?php foreach (['Livre','Sub-9','Sub-11','Sub-13','Sub-15','Sub-17','Sub-20','Veterano'] as $categoria): ?>
+                                    <option value="<?= htmlspecialchars($categoria, ENT_QUOTES, 'UTF-8') ?>" <?= ($dados['categoria'] ?? 'Livre') === $categoria ? 'selected' : '' ?>><?= htmlspecialchars($categoria, ENT_QUOTES, 'UTF-8') ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="registro-ano-referencia">Ano de referência da idade</label>
+                            <input class="form-control" type="number" id="registro-ano-referencia" name="ano_referencia" min="1900" max="2200"
+                                value="<?= htmlspecialchars($dados['ano_referencia'] ?? (substr($dados['data_inicio'] ?? date('Y-m-d'), 0, 4)), ENT_QUOTES, 'UTF-8') ?>">
+                            <div class="form-text">A idade será calculada em 31 de dezembro desse ano.</div>
+                        </div>
+                    </div>
+
+                    <fieldset class="mb-3">
+                        <legend class="form-label">Locais das partidas</legend>
+                        <div id="lista-locais-cadastro">
+                            <div class="row g-2 mb-2" data-local-row>
+                                <div class="col-md-5"><label class="form-label small" for="local-nome-0">Nome do local</label><input class="form-control" id="local-nome-0" name="local_nome[]" data-local-nome placeholder="Ex.: Ginásio Municipal"></div>
+                                <div class="col-md-5"><label class="form-label small" for="local-endereco-0">Endereço</label><input class="form-control" id="local-endereco-0" name="local_endereco[]" data-local-endereco placeholder="Rua, número"></div>
+                                <div class="col-md-2"><label class="form-label small" for="local-ordem-0">Ordem</label><input class="form-control" id="local-ordem-0" name="local_ordem[]" data-local-ordem type="number" min="1" value="1"></div>
+                            </div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-primary" type="button" data-adicionar-local><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Adicionar outro local</button>
+                    </fieldset>
 
                     <div class="mb-3"><label class="form-label" for="registro-imagem">Emblema do campeonato (opcional)</label><input class="form-control" type="file" id="registro-imagem" name="imagem_arquivo" accept="image/jpeg,image/png,image/webp"><div class="form-text">JPG, PNG ou WebP; ate 5 MB.</div><img class="upload-preview mt-2" id="registro-imagem-preview" alt="Previa do emblema" hidden></div>
 
@@ -70,14 +100,16 @@
                         <div class="col-md-6" data-config-grupos>
                             <label class="form-label" for="registro-grupos">Quantidade de grupos</label>
                             <select class="form-select" id="registro-grupos" name="quantidade_grupos">
-                                <?php foreach ([2, 3, 4, 5, 6, 7, 8] as $quantidade): ?><option value="<?= $quantidade ?>" <?= (int)($dados['quantidade_grupos'] ?? 2) === $quantidade ? 'selected' : '' ?>><?= $quantidade ?> grupos</option><?php endforeach; ?>
+                                <?php foreach ([1, 2, 3, 4, 5, 6, 7, 8] as $quantidade): ?><option value="<?= $quantidade ?>" <?= (int)($dados['quantidade_grupos'] ?? 2) === $quantidade ? 'selected' : '' ?>><?= $quantidade ?> grupos</option><?php endforeach; ?>
                             </select>
                             <div class="form-text">Os times serão distribuídos entre os grupos no sorteio.</div>
                         </div>
                         <div class="col-md-6" data-config-classificados>
                             <label class="form-label" for="registro-classificados">Classificados por grupo</label>
                             <select class="form-select" id="registro-classificados" name="classificados_por_grupo">
-                                <option value="2" selected>Os 2 primeiros</option>
+                                <?php for ($quantidade = 1; $quantidade <= 8; $quantidade++): ?>
+                                    <option value="<?= $quantidade ?>" <?= (int)($dados['classificados_por_grupo'] ?? 2) === $quantidade ? 'selected' : '' ?>><?= $quantidade === 1 ? 'O 1º colocado' : 'Os ' . $quantidade . ' primeiros' ?></option>
+                                <?php endfor; ?>
                             </select>
                             <div class="form-text">As vagas formam a chave eliminatória após a fase de grupos.</div>
                         </div>
