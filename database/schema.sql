@@ -7,8 +7,13 @@ CREATE TABLE tb_usuarios (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nome VARCHAR(255) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
-    senha VARCHAR(255) NOT NULL
+    senha VARCHAR(255) NOT NULL,
+    perfil VARCHAR(20) NOT NULL DEFAULT 'ORGANIZADOR',
+
+    CONSTRAINT chk_usuario_perfil
+        CHECK (perfil IN ('ORGANIZADOR', 'EQUIPE'))
 );
+
 
 
 -- ==========================================
@@ -30,6 +35,14 @@ CREATE TABLE tb_campeonatos (
     quantidade_grupos SMALLINT NOT NULL DEFAULT 2,
     classificados_por_grupo SMALLINT NOT NULL DEFAULT 2,
     token_publico_hash CHAR(64) UNIQUE,
+    token_inscricao_hash CHAR(64) UNIQUE,
+    inscricao_limite TIMESTAMP,
+    valor_inscricao NUMERIC(10,2) NOT NULL DEFAULT 0,
+    categoria VARCHAR(50) NOT NULL DEFAULT 'Livre',
+    data_referencia DATE,
+    criterios_desempate JSONB NOT NULL DEFAULT '["PONTOS","VITORIAS","CONFRONTO_DIRETO","SALDO_GOLOS","GOLS_PRO","SORTEIO"]'::jsonb,
+    regulamento_nome VARCHAR(255),
+    regulamento_caminho TEXT,
 
     CONSTRAINT fk_campeonato_organizador
         FOREIGN KEY (id_organizador)
@@ -45,10 +58,10 @@ CREATE TABLE tb_campeonatos (
         CHECK (turnos IN (1, 2)),
 
     CONSTRAINT chk_campeonato_grupos
-        CHECK (quantidade_grupos BETWEEN 2 AND 8),
+        CHECK (quantidade_grupos BETWEEN 1 AND 8),
 
     CONSTRAINT chk_campeonato_classificados
-        CHECK (classificados_por_grupo IN (1, 2)),
+        CHECK (classificados_por_grupo >= 1),
 
     CONSTRAINT chk_campeonato_datas
         CHECK (data_fim IS NULL OR data_fim >= data_inicio)
@@ -75,6 +88,77 @@ CREATE TABLE tb_times (
         UNIQUE (id_campeonato, nome)
 );
 
+CREATE TABLE tb_inscricoes (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_campeonato INTEGER NOT NULL,
+    id_responsavel INTEGER NOT NULL,
+    nome_time VARCHAR(255) NOT NULL,
+    imagem_time TEXT NOT NULL DEFAULT '',
+    status VARCHAR(20) NOT NULL DEFAULT 'RASCUNHO',
+    motivo_recusa TEXT,
+    consentimento_lgpd BOOLEAN NOT NULL DEFAULT FALSE,
+    comprovante_nome VARCHAR(255),
+    comprovante_caminho TEXT,
+    valor_pago NUMERIC(10,2),
+    id_time_confirmado INTEGER,
+    criado_em TIMESTAMP NOT NULL DEFAULT NOW(),
+    atualizado_em TIMESTAMP NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT fk_inscricao_campeonato
+        FOREIGN KEY (id_campeonato) REFERENCES tb_campeonatos(id) ON DELETE CASCADE,
+    CONSTRAINT fk_inscricao_responsavel
+        FOREIGN KEY (id_responsavel) REFERENCES tb_usuarios(id) ON DELETE CASCADE,
+    CONSTRAINT fk_inscricao_time_confirmado
+        FOREIGN KEY (id_time_confirmado) REFERENCES tb_times(id) ON DELETE SET NULL,
+    CONSTRAINT uq_inscricao_campeonato_responsavel
+        UNIQUE (id_campeonato, id_responsavel),
+    CONSTRAINT chk_inscricao_status
+        CHECK (status IN ('RASCUNHO','ENVIADA','PAGAMENTO_ENVIADO','CONFIRMADA','RECUSADA'))
+);
+
+CREATE TABLE tb_inscricao_atletas (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_inscricao INTEGER NOT NULL,
+    nome VARCHAR(255) NOT NULL,
+    numero INTEGER,
+    posicao VARCHAR(45) NOT NULL,
+    cpf CHAR(11),
+    data_nascimento DATE,
+    excecao_sub BOOLEAN NOT NULL DEFAULT FALSE,
+    justificativa_excecao TEXT,
+
+    CONSTRAINT fk_inscricao_atleta_inscricao
+        FOREIGN KEY (id_inscricao) REFERENCES tb_inscricoes(id) ON DELETE CASCADE,
+    CONSTRAINT uq_inscricao_atleta_numero
+        UNIQUE (id_inscricao, numero),
+    CONSTRAINT chk_inscricao_atleta_numero
+        CHECK (numero IS NULL OR numero BETWEEN 1 AND 99)
+);
+
+
+-- ==========================================
+-- LOCAIS DO CAMPEONATO
+-- ==========================================
+
+CREATE TABLE tb_campeonato_locais (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_campeonato INTEGER NOT NULL,
+    nome VARCHAR(255) NOT NULL,
+    endereco VARCHAR(255) NOT NULL DEFAULT '',
+    ordem SMALLINT NOT NULL DEFAULT 1,
+
+    CONSTRAINT fk_campeonato_local_campeonato
+        FOREIGN KEY (id_campeonato)
+        REFERENCES tb_campeonatos(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT uq_campeonato_local_nome
+        UNIQUE (id_campeonato, nome),
+
+    CONSTRAINT chk_campeonato_local_ordem
+        CHECK (ordem > 0)
+);
+
 
 -- ==========================================
 -- 4. ATLETAS
@@ -82,7 +166,11 @@ CREATE TABLE tb_times (
 
 CREATE TABLE tb_atletas (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    nome VARCHAR(255) NOT NULL
+    nome VARCHAR(255) NOT NULL,
+    cpf CHAR(11),
+    data_nascimento DATE,
+    excecao_sub BOOLEAN NOT NULL DEFAULT FALSE,
+    justificativa_excecao TEXT
 );
 
 
@@ -94,7 +182,7 @@ CREATE TABLE tb_time_atletas (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     id_time INTEGER NOT NULL,
     id_atleta INTEGER NOT NULL,
-    numero INTEGER NOT NULL,
+    numero INTEGER,
     posicao VARCHAR(45) NOT NULL,
 
     CONSTRAINT fk_time_atleta_time
@@ -114,7 +202,7 @@ CREATE TABLE tb_time_atletas (
         UNIQUE (id_time, numero),
 
     CONSTRAINT chk_numero_atleta
-        CHECK (numero BETWEEN 1 AND 99)
+        CHECK (numero IS NULL OR numero BETWEEN 1 AND 99)
 );
 
 
@@ -161,6 +249,7 @@ CREATE TABLE tb_partidas (
     status VARCHAR(20) NOT NULL DEFAULT 'AGENDADA',
     token_sumula_hash CHAR(64) UNIQUE,
     id_time_vencedor INTEGER,
+    id_local INTEGER,
 
     CONSTRAINT fk_partida_rodada
         FOREIGN KEY (id_rodada)
@@ -178,6 +267,11 @@ CREATE TABLE tb_partidas (
     CONSTRAINT fk_partida_vencedor
         FOREIGN KEY (id_time_vencedor)
         REFERENCES tb_times(id)
+        ON DELETE SET NULL,
+
+    CONSTRAINT fk_partida_local
+        FOREIGN KEY (id_local)
+        REFERENCES tb_campeonato_locais(id)
         ON DELETE SET NULL,
 
     CONSTRAINT chk_partida_times_diferentes

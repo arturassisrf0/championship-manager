@@ -49,20 +49,28 @@
                         </div>
 
                         <div class="d-grid gap-3" id="lista-atletas">
-                            <?php $nomesAntigos = $dados['atleta_nome'] ?? []; $numerosAntigos = $dados['atleta_numero'] ?? []; $posicoesAntigas = $dados['atleta_posicao'] ?? []; $linhasAtletas = max(1, is_array($nomesAntigos) ? count($nomesAntigos) : 0); for ($indice = 0; $indice < $linhasAtletas; $indice++): ?>
+                            <?php $nomesAntigos = $dados['atleta_nome'] ?? []; $numerosAntigos = $dados['atleta_numero'] ?? []; $posicoesAntigas = $dados['atleta_posicao'] ?? []; $cpfsAntigos = $dados['atleta_cpf'] ?? []; $datasAntigas = $dados['atleta_data_nascimento'] ?? []; $linhasAtletas = max(1, is_array($nomesAntigos) ? count($nomesAntigos) : 0); for ($indice = 0; $indice < $linhasAtletas; $indice++): ?>
                                 <div class="athlete-row" data-atleta-row>
                                     <div class="d-flex justify-content-between align-items-center mb-3">
                                         <strong class="text-primary">Atleta <span data-numero-atleta><?= $indice + 1 ?></span></strong>
                                         <button class="btn btn-sm btn-outline-danger" type="button" data-remover-atleta aria-label="Remover atleta <?= $indice + 1 ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
                                     </div>
                                     <div class="row g-3">
-                                        <div class="col-md-6">
+                                        <div class="col-md-4">
                                             <label class="form-label" for="atleta-nome-<?= $indice ?>">Nome do atleta</label>
                                             <input class="form-control" type="text" id="atleta-nome-<?= $indice ?>" name="atleta_nome[]" placeholder="Nome completo" maxlength="255" value="<?= htmlspecialchars($nomesAntigos[$indice] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                         </div>
                                         <div class="col-6 col-md-2">
                                             <label class="form-label" for="atleta-numero-<?= $indice ?>">Camisa</label>
                                             <input class="form-control" type="number" id="atleta-numero-<?= $indice ?>" name="atleta_numero[]" min="1" max="99" placeholder="10" value="<?= htmlspecialchars($numerosAntigos[$indice] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label class="form-label" for="atleta-cpf-<?= $indice ?>">CPF</label>
+                                            <input class="form-control" type="text" id="atleta-cpf-<?= $indice ?>" name="atleta_cpf[]" inputmode="numeric" maxlength="14" required value="<?= htmlspecialchars(isset($cpfsAntigos[$indice]) ? \App\Domain\Cpf::mascarado((string)$cpfsAntigos[$indice]) : '', ENT_QUOTES, 'UTF-8') ?>" data-cpf-mask>
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label class="form-label" for="atleta-nascimento-<?= $indice ?>">Data de nascimento</label>
+                                            <input class="form-control" type="date" id="atleta-nascimento-<?= $indice ?>" name="atleta_data_nascimento[]" required value="<?= htmlspecialchars($datasAntigas[$indice] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                         </div>
                                         <div class="col-6 col-md-4">
                                             <label class="form-label" for="atleta-posicao-<?= $indice ?>">Posição</label>
@@ -92,8 +100,10 @@
                 <button class="btn btn-sm btn-outline-danger" type="button" data-remover-atleta aria-label="Remover atleta"><i class="bi bi-trash" aria-hidden="true"></i></button>
             </div>
             <div class="row g-3">
-                <div class="col-md-6"><label class="form-label" data-label="nome">Nome do atleta</label><input class="form-control" type="text" name="atleta_nome[]" maxlength="255" placeholder="Nome completo"></div>
+                <div class="col-md-4"><label class="form-label" data-label="nome">Nome do atleta</label><input class="form-control" type="text" name="atleta_nome[]" maxlength="255" placeholder="Nome completo"></div>
                 <div class="col-6 col-md-2"><label class="form-label" data-label="numero">Camisa</label><input class="form-control" type="number" name="atleta_numero[]" min="1" max="99" placeholder="10"></div>
+                <div class="col-6 col-md-3"><label class="form-label" data-label="cpf">CPF</label><input class="form-control" type="text" name="atleta_cpf[]" inputmode="numeric" maxlength="14" required data-cpf-mask></div>
+                <div class="col-6 col-md-3"><label class="form-label" data-label="nascimento">Data de nascimento</label><input class="form-control" type="date" name="atleta_data_nascimento[]" required></div>
                 <div class="col-6 col-md-4"><label class="form-label">Posição</label><select class="form-select" name="atleta_posicao[]"><option value="">Selecione</option><option value="Goleiro">Goleiro</option><option value="Fixo">Fixo</option><option value="Ala">Ala</option><option value="Piv&#244;">Piv&#244;</option></select></div>
             </div>
         </div>

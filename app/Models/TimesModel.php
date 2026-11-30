@@ -7,7 +7,60 @@ use PDOException;
 
 class TimesModel
 {
-    public function adicionarAtleta(int $idTime, string $nome, int $numero, string $posicao): bool
+    public function aprovarExcecao(int $idTime, int $idAtleta, int $idCampeonato, string $justificativa): bool
+    {
+        global $pdo;
+        if ($justificativa === '') {
+            return false;
+        }
+        try {
+            $stmt = $pdo->prepare(
+                'UPDATE tb_atletas a
+                 SET excecao_sub = TRUE, justificativa_excecao = :justificativa
+                 FROM tb_time_atletas ta
+                 JOIN tb_times t ON t.id = ta.id_time
+                 WHERE ta.id_atleta = a.id
+                   AND ta.id_time = :time
+                   AND a.id = :atleta
+                   AND t.id_campeonato = :campeonato'
+            );
+            $stmt->execute([
+                ':justificativa' => $justificativa,
+                ':time' => $idTime,
+                ':atleta' => $idAtleta,
+                ':campeonato' => $idCampeonato,
+            ]);
+            return $stmt->rowCount() === 1;
+        } catch (PDOException $e) {
+            error_log('Erro ao aprovar exceção do atleta: ' . $e->getMessage());
+            return false;
+        }
+    }
+    public function cpfExisteNoCampeonato(int $idCampeonato, string $cpf, ?int $idAtletaIgnorado = null): bool
+    {
+        global $pdo;
+        try {
+            $sql = 'SELECT EXISTS (
+                        SELECT 1
+                        FROM tb_atletas a
+                        JOIN tb_time_atletas ta ON ta.id_atleta = a.id
+                        JOIN tb_times t ON t.id = ta.id_time
+                        WHERE t.id_campeonato = :campeonato AND a.cpf = :cpf';
+            $params = [':campeonato' => $idCampeonato, ':cpf' => $cpf];
+            if ($idAtletaIgnorado !== null) {
+                $sql .= ' AND a.id <> :atleta';
+                $params[':atleta'] = $idAtletaIgnorado;
+            }
+            $sql .= ')';
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($params);
+            return (bool) $stmt->fetchColumn();
+        } catch (PDOException $e) {
+            error_log('Erro ao verificar CPF no campeonato: ' . $e->getMessage());
+            return true;
+        }
+    }
+    public function adicionarAtleta(int $idTime, string $nome, ?int $numero, string $posicao, string $cpf, string $dataNascimento): bool
     {
         global $pdo;
         try {
@@ -19,8 +72,8 @@ class TimesModel
                 return false;
             }
 
-            $atleta = $pdo->prepare('INSERT INTO tb_atletas (nome) VALUES (:nome) RETURNING id');
-            $atleta->execute([':nome' => $nome]);
+            $atleta = $pdo->prepare('INSERT INTO tb_atletas (nome, cpf, data_nascimento) VALUES (:nome, :cpf, :data_nascimento) RETURNING id');
+            $atleta->execute([':nome' => $nome, ':cpf' => $cpf, ':data_nascimento' => $dataNascimento]);
             $idAtleta = (int) $atleta->fetchColumn();
 
             $vinculo = $pdo->prepare(
@@ -45,13 +98,13 @@ class TimesModel
         }
     }
 
-    public function atualizarAtleta(int $idTime,int $idAtleta,string $nome,int $numero,string $posicao): bool
+    public function atualizarAtleta(int $idTime, int $idAtleta, string $nome, ?int $numero, string $posicao, string $cpf, string $dataNascimento): bool
     {
         global $pdo;
         try {
             $pdo->beginTransaction();
-            $stmt=$pdo->prepare('UPDATE tb_atletas a SET nome=:nome FROM tb_time_atletas ta WHERE ta.id_atleta=a.id AND ta.id_time=:time AND a.id=:atleta');
-            $stmt->execute([':nome'=>$nome,':time'=>$idTime,':atleta'=>$idAtleta]);
+            $stmt=$pdo->prepare('UPDATE tb_atletas a SET nome=:nome,cpf=:cpf,data_nascimento=:data_nascimento FROM tb_time_atletas ta WHERE ta.id_atleta=a.id AND ta.id_time=:time AND a.id=:atleta');
+            $stmt->execute([':nome'=>$nome, ':cpf'=>$cpf, ':data_nascimento'=>$dataNascimento, ':time'=>$idTime, ':atleta'=>$idAtleta]);
             if ($stmt->rowCount()!==1) { $pdo->rollBack(); return false; }
             $stmt=$pdo->prepare('UPDATE tb_time_atletas SET numero=:numero,posicao=:posicao WHERE id_time=:time AND id_atleta=:atleta');
             $stmt->execute([':numero'=>$numero,':posicao'=>$posicao,':time'=>$idTime,':atleta'=>$idAtleta]);
@@ -127,7 +180,8 @@ class TimesModel
 
         try {
             $stmt = $pdo->prepare(
-                'SELECT a.id, a.nome, ta.numero, ta.posicao
+                'SELECT a.id, a.nome, ta.numero, ta.posicao, a.cpf, a.data_nascimento,
+                        a.excecao_sub, a.justificativa_excecao
                  FROM tb_time_atletas ta
                  JOIN tb_atletas a ON a.id = ta.id_atleta
                  WHERE ta.id_time = :id_time
@@ -172,14 +226,18 @@ class TimesModel
             $stmtTime->execute([':id_campeonato' => $idCampeonato, ':nome' => $nome, ':imagem_url' => $imagemUrl]);
             $idTime = (int) $stmtTime->fetchColumn();
 
-            $stmtAtleta = $pdo->prepare('INSERT INTO tb_atletas (nome) VALUES (:nome) RETURNING id');
+            $stmtAtleta = $pdo->prepare('INSERT INTO tb_atletas (nome, cpf, data_nascimento) VALUES (:nome, :cpf, :data_nascimento) RETURNING id');
             $stmtVinculo = $pdo->prepare(
                 'INSERT INTO tb_time_atletas (id_time, id_atleta, numero, posicao)
                  VALUES (:id_time, :id_atleta, :numero, :posicao)'
             );
 
             foreach ($atletas as $atleta) {
-                $stmtAtleta->execute([':nome' => $atleta['nome']]);
+                $stmtAtleta->execute([
+                    ':nome' => $atleta['nome'],
+                    ':cpf' => $atleta['cpf'],
+                    ':data_nascimento' => $atleta['data_nascimento'],
+                ]);
                 $idAtleta = (int) $stmtAtleta->fetchColumn();
 
                 $stmtVinculo->execute([

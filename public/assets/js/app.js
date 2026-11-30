@@ -7,6 +7,7 @@
         initializeImageFallbacks();
         initializeChampionshipForm();
         initializeTeamForm();
+        initializeInscriptionTeamForm();
         initializeDrawAnimation();
         initializeMatchSheet();
         initializeManagement();
@@ -18,17 +19,8 @@
 
         const email = document.getElementById('email');
         const senha = document.getElementById('senha');
-        const toggle = document.getElementById('toggle-senha');
         const button = document.getElementById('btn-login');
         const buttonLabel = button.querySelector('.btn-label');
-
-        toggle.addEventListener('click', function () {
-            const showing = senha.type === 'text';
-            senha.type = showing ? 'password' : 'text';
-            toggle.setAttribute('aria-pressed', String(!showing));
-            toggle.setAttribute('aria-label', showing ? 'Mostrar senha' : 'Esconder senha');
-            toggle.firstElementChild.className = showing ? 'bi bi-eye' : 'bi bi-eye-slash';
-        });
 
         [email, senha].forEach(function (input) {
             input.addEventListener('blur', function () {
@@ -112,7 +104,11 @@
     function initializeChampionshipForm() {
         const formatSelect = document.getElementById('registro-formato');
         const groupSelect = document.getElementById('registro-grupos');
-        if (!formatSelect || !groupSelect) return;
+        if (!formatSelect || !groupSelect) {
+            initializeDescriptionTemplate();
+            initializeLocalRows();
+            return;
+        }
 
         const turnSelect = document.getElementById('registro-turnos');
         const groupConfig = document.querySelector('[data-config-grupos]');
@@ -130,7 +126,7 @@
             turnSelect.required = format !== 'MATA_MATA';
 
             const currentQuantity = Number(groupSelect.value || groupSelect.dataset.valorInicial || 2);
-            const values = format === 'GRUPOS_MATA_MATA' ? [2, 4, 8] : [2, 3, 4, 5, 6, 7, 8];
+            const values = format === 'GRUPOS_MATA_MATA' ? [2, 4, 8] : [1, 2, 3, 4, 5, 6, 7, 8];
             groupSelect.replaceChildren();
             values.forEach(function (value) {
                 groupSelect.add(new Option(value + ' grupos', value));
@@ -149,6 +145,56 @@
         groupSelect.dataset.valorInicial = groupSelect.value;
         formatSelect.addEventListener('change', atualizarOpcoesFormato);
         atualizarOpcoesFormato();
+        initializeDescriptionTemplate();
+        initializeLocalRows();
+    }
+
+    function initializeDescriptionTemplate() {
+        const button = document.querySelector('[data-modelo-descricao]');
+        const description = document.getElementById('registro-descricao');
+        if (!button || !description) return;
+        button.addEventListener('click', function () {
+            const name = document.getElementById('registro-nome');
+            const category = document.getElementById('registro-categoria');
+            const format = document.getElementById('registro-formato');
+            const start = document.getElementById('registro-inicio');
+            const end = document.getElementById('registro-fim');
+            const local = document.getElementById('registro-local');
+            const formatNames = {
+                PONTOS_CORRIDOS: 'Pontos corridos',
+                FASE_GRUPOS: 'Fase de grupos',
+                MATA_MATA: 'Mata-mata',
+                GRUPOS_MATA_MATA: 'Fase de grupos + mata-mata'
+            };
+            description.value = [
+                'Campeonato: ' + (name ? name.value : ''),
+                'Categoria: ' + (category ? category.value : 'Livre'),
+                'Formato: ' + (format ? formatNames[format.value] : ''),
+                'Datas: ' + (start ? start.value : 'a definir') + ' a ' + (end && end.value ? end.value : 'a definir'),
+                'Local: ' + (local ? local.value : 'a definir'),
+                'Inscrição: informe aqui taxa, período e como se inscrever.',
+                'Premiação: informe os prêmios e a entrega.',
+                'Contato: informe telefone ou e-mail.'
+            ].join('\n');
+        });
+    }
+
+    function initializeLocalRows() {
+        const list = document.getElementById('lista-locais-cadastro');
+        const button = document.querySelector('[data-adicionar-local]');
+        if (!list || !button) return;
+        button.addEventListener('click', function () {
+            const index = list.querySelectorAll('[data-local-row]').length;
+            const row = document.createElement('div');
+            row.className = 'row g-2 mb-2';
+            row.dataset.localRow = '';
+            row.innerHTML = [
+                '<div class="col-md-5"><label class="form-label small" for="local-nome-' + index + '">Nome do local</label><input class="form-control" id="local-nome-' + index + '" name="local_nome[]" placeholder="Ex.: Ginásio Municipal"></div>',
+                '<div class="col-md-5"><label class="form-label small" for="local-endereco-' + index + '">Endereço</label><input class="form-control" id="local-endereco-' + index + '" name="local_endereco[]" placeholder="Rua, número"></div>',
+                '<div class="col-md-2"><label class="form-label small" for="local-ordem-' + index + '">Ordem</label><input class="form-control" id="local-ordem-' + index + '" name="local_ordem[]" type="number" min="1" value="' + (index + 1) + '"></div>'
+            ].join('');
+            list.append(row);
+        });
     }
 
     function initializeTeamForm() {
@@ -156,6 +202,7 @@
         const teamTemplate = document.getElementById('modelo-atleta');
         const addButton = document.getElementById('adicionar-atleta');
         if (!teamList || !teamTemplate || !addButton) return;
+        initializeCpfMasks();
 
         addButton.addEventListener('click', function () {
             const clone = teamTemplate.content.cloneNode(true);
@@ -167,6 +214,7 @@
                 field.id = id;
             });
             teamList.append(clone);
+            initializeCpfMasks();
             atualizarNumeros();
         });
 
@@ -175,6 +223,45 @@
             if (button && teamList.querySelectorAll('[data-atleta-row]').length > 1) {
                 button.closest('[data-atleta-row]').remove();
                 atualizarNumeros();
+            }
+
+            function initializeInscriptionTeamForm() {
+                const list = document.getElementById('lista-atletas-inscricao');
+                const button = document.querySelector('[data-adicionar-atleta-inscricao]');
+                initializeCpfMasks();
+                if (!list || !button) return;
+                button.addEventListener('click', function () {
+                    const index = list.querySelectorAll('[data-atleta-row]').length;
+                    const row = document.createElement('div');
+                    row.className = 'border rounded p-3';
+                    row.dataset.atletaRow = '';
+                    row.innerHTML = [
+                        '<div class="row g-3">',
+                        '<div class="col-md-4"><label class="form-label" for="inscricao-atleta-nome-' + index + '">Nome do atleta</label><input class="form-control" id="inscricao-atleta-nome-' + index + '" name="atleta_nome[]" maxlength="255" required></div>',
+                        '<div class="col-6 col-md-2"><label class="form-label" for="inscricao-atleta-numero-' + index + '">Camisa <span class="text-secondary">(opcional)</span></label><input class="form-control" id="inscricao-atleta-numero-' + index + '" name="atleta_numero[]" type="number" min="1" max="99"></div>',
+                        '<div class="col-6 col-md-3"><label class="form-label" for="inscricao-atleta-cpf-' + index + '">CPF</label><input class="form-control" id="inscricao-atleta-cpf-' + index + '" name="atleta_cpf[]" inputmode="numeric" autocomplete="off" maxlength="14" required data-cpf-mask></div>',
+                        '<div class="col-6 col-md-3"><label class="form-label" for="inscricao-atleta-nascimento-' + index + '">Data de nascimento</label><input class="form-control" id="inscricao-atleta-nascimento-' + index + '" name="atleta_data_nascimento[]" type="date" required></div>',
+                        '<div class="col-6 col-md-3"><label class="form-label" for="inscricao-atleta-posicao-' + index + '">Posição</label><select class="form-select" id="inscricao-atleta-posicao-' + index + '" name="atleta_posicao[]" required><option value="">Selecione</option><option>Goleiro</option><option>Fixo</option><option>Ala</option><option>Pivô</option></select></div>',
+                        '</div>'
+                    ].join('');
+                    list.append(row);
+                    initializeCpfMasks();
+                });
+            }
+
+            function initializeCpfMasks() {
+                document.querySelectorAll('[data-cpf-mask]').forEach(function (input) {
+                    if (input.dataset.maskInitialized) return;
+                    input.dataset.maskInitialized = 'true';
+                    input.addEventListener('input', function () {
+                        const digits = input.value.replace(/\D/g, '').slice(0, 11);
+                        let masked = digits;
+                        if (digits.length > 9) masked = digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2}).*/, '$1.$2.$3-$4');
+                        else if (digits.length > 6) masked = digits.replace(/(\d{3})(\d{3})(\d{3}).*/, '$1.$2.$3');
+                        else if (digits.length > 3) masked = digits.replace(/(\d{3})(\d{3}).*/, '$1.$2');
+                        input.value = masked;
+                    });
+                });
             }
         });
 
@@ -228,6 +315,9 @@
     }
 
     function initializeManagement() {
+        initializeCpfMasks();
+        initializeConfigTemplate();
+        initializeCriteriaList();
         document.querySelectorAll('[data-confirm]').forEach(function (form) {
             form.addEventListener('submit', function (event) {
                 if (!window.confirm(form.dataset.confirm)) event.preventDefault();
@@ -355,6 +445,72 @@
         if (tab && window.bootstrap && window.bootstrap.Tab) {
             window.bootstrap.Tab.getOrCreateInstance(tab).show();
         }
+    }
+
+    function initializeConfigTemplate() {
+        const button = document.querySelector('[data-modelo-descricao-gerenciar]');
+        const description = document.getElementById('descricao-campeonato');
+        if (!button || !description) return;
+        button.addEventListener('click', function () {
+            const name = document.querySelector('.page-title');
+            const category = document.getElementById('categoria-campeonato');
+            const groups = document.getElementById('grupos-campeonato');
+            description.value = [
+                'Campeonato: ' + (name ? name.textContent.trim() : ''),
+                'Categoria: ' + (category ? category.value : 'Livre'),
+                'Formato: ' + (groups ? groups.value + ' grupo(s)' : 'a definir'),
+                'Datas: informe a data de início e término.',
+                'Local: informe os locais cadastrados.',
+                'Inscrição: informe aqui taxa, período e como se inscrever.',
+                'Premiação: informe os prêmios e a entrega.',
+                'Contato: informe telefone ou e-mail.'
+            ].join('\n');
+        });
+    }
+
+    function initializeCriteriaList() {
+        const list = document.getElementById('lista-criterios');
+        if (!list) return;
+        list.addEventListener('click', function (event) {
+            const item = event.target.closest('[data-criterio]');
+            if (!item) return;
+            if (event.target.closest('[data-remover-criterio]')) {
+                item.remove();
+            } else if (event.target.closest('[data-subir-criterio]')) {
+                const previous = item.previousElementSibling;
+                if (previous) list.insertBefore(item, previous);
+            } else if (event.target.closest('[data-descer-criterio]')) {
+                const next = item.nextElementSibling;
+                if (next) list.insertBefore(next, item);
+            }
+        });
+        const addButton = document.querySelector('[data-adicionar-criterio]');
+        const select = document.getElementById('criterio-adicionar');
+        if (!addButton || !select) return;
+        addButton.addEventListener('click', function () {
+            const value = select.value;
+            if (list.querySelector('[data-criterio="' + value + '"]')) {
+                window.alert('Este critério já está na lista.');
+                return;
+            }
+            const names = {
+                PONTOS: 'Pontos', VITORIAS: 'Vitórias', SALDO_GOLOS: 'Saldo de gols',
+                GOLS_PRO: 'Gols pró', GOLS_CONTRA: 'Gols contra',
+                CONFRONTO_DIRETO: 'Confronto direto',
+                CARTOES_VERMELHOS: 'Menos cartões vermelhos',
+                CARTOES_AMARELOS: 'Menos cartões amarelos',
+                FALTAS: 'Menos faltas', SORTEIO: 'Sorteio'
+            };
+            const item = document.createElement('li');
+            item.className = 'list-group-item d-flex align-items-center justify-content-between gap-2';
+            item.dataset.criterio = value;
+            item.innerHTML = '<span><i class="bi bi-grip-vertical me-1" aria-hidden="true"></i>' + names[value] + '</span>'
+                + '<span><input type="hidden" name="criterios_desempate[]" value="' + value + '">'
+                + '<button class="btn btn-sm btn-outline-secondary" type="button" data-subir-criterio aria-label="Subir">↑</button>'
+                + '<button class="btn btn-sm btn-outline-secondary" type="button" data-descer-criterio aria-label="Descer">↓</button>'
+                + '<button class="btn btn-sm btn-outline-danger" type="button" data-remover-criterio aria-label="Remover">Remover</button></span>';
+            list.append(item);
+        });
     }
 
     if (document.readyState === 'loading') {
