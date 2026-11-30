@@ -35,13 +35,4 @@ final class Apresentacao
         };
     }
 
-    public static function acaoEvento(string $tipo): string
-    {
-        return match ($tipo) {
-            'GOL' => 'Gol',
-            'CARTAO_AMARELO' => 'Cartão amarelo',
-            'CARTAO_VERMELHO' => 'Cartão vermelho',
-            default => 'Evento',
-        };
-    }
 }
