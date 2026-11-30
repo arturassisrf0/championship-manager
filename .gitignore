@@ -4,3 +4,6 @@
 /.vscode/
 *.log
 /config/mail.php
+/uploads/campeonatos/
+/uploads/times/
+AUXILIO_NOME.md

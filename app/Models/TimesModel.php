@@ -7,6 +7,21 @@ use PDOException;
 
 class TimesModel
 {
+    public function buscarAtletaNoTime(int $idAtleta, int $idTime): bool
+    {
+        global $pdo;
+        try {
+            $stmt = $pdo->prepare(
+                'SELECT 1 FROM tb_time_atletas
+                 WHERE id_atleta = :atleta AND id_time = :time'
+            );
+            $stmt->execute([':atleta' => $idAtleta, ':time' => $idTime]);
+            return (bool) $stmt->fetchColumn();
+        } catch (PDOException $e) {
+            error_log('Erro ao verificar atleta do time: ' . $e->getMessage());
+            return false;
+        }
+    }
     public function aprovarExcecao(int $idTime, int $idAtleta, int $idCampeonato, string $justificativa): bool
     {
         global $pdo;
@@ -164,7 +179,7 @@ class TimesModel
 
         try {
             $stmt = $pdo->prepare(
-                'SELECT id, nome, imagem_url FROM tb_times WHERE id_campeonato = :id_campeonato ORDER BY nome'
+                'SELECT id, nome, imagem_url, grupo FROM tb_times WHERE id_campeonato = :id_campeonato ORDER BY nome'
             );
             $stmt->execute([':id_campeonato' => $idCampeonato]);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);

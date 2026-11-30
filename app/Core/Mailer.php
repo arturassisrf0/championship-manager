@@ -112,4 +112,16 @@ class Mailer
             . '</div>';
         return $this->send($to, $subject, $body);
     }
+
+    public function sendHorarioAlterado(string $to, string $campeonato, string $novaDataHora): bool
+    {
+        $subject = 'Horário alterado - ' . $campeonato;
+        $body = '<div style="font-family:Arial,sans-serif;max-width:480px">'
+            . '<h2>O horário da partida mudou</h2>'
+            . '<p>Campeonato: <strong>' . htmlspecialchars($campeonato, ENT_QUOTES, 'UTF-8') . '</strong></p>'
+            . '<p>Novo horário: <strong>' . htmlspecialchars($novaDataHora, ENT_QUOTES, 'UTF-8') . '</strong></p>'
+            . '<p>Confirme novamente a ciência do horário no painel da equipe.</p>'
+            . '</div>';
+        return $this->send($to, $subject, $body);
+    }
 }

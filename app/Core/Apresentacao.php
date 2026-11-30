@@ -31,6 +31,7 @@ final class Apresentacao
             'GOL' => 'Gol',
             'CARTAO_AMARELO' => 'Cartão amarelo',
             'CARTAO_VERMELHO' => 'Cartão vermelho',
+            'FALTA' => 'Falta',
             default => 'Evento',
         };
     }

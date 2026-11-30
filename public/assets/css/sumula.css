@@ -6,4 +6,8 @@ body { min-height: 100vh; background: #f4f7fb; color: #14233b; }
 
 .sheet-card .btn, .sheet-card summary, .sheet-card .form-control, .sheet-card .form-select { min-height: 44px; }
 .sheet-card summary { display: inline-flex; align-items: center; cursor: pointer; }
+.sheet-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); gap:.4rem; }
+.sheet-actions form { min-width:0; }
+.sheet-actions .btn { min-height:44px; width:100%; padding-left:.35rem; padding-right:.35rem; }
+@media (max-width:575.98px) { .sheet-actions { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (max-width: 575.98px) { .sheet-card { padding: 1rem; } .score-number { font-size: 3rem; } .sheet-card .btn { width: 100%; } }

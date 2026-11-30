@@ -131,7 +131,7 @@ class CampeonatosModel
     {
         global $pdo;
         try {
-            $stmt = $pdo->prepare('SELECT id, nome, data_inicio, data_fim, status, local, descricao, imagem_url, formato, turnos, quantidade_grupos, classificados_por_grupo, categoria, data_referencia, criterios_desempate, regulamento_nome, regulamento_caminho FROM tb_campeonatos WHERE token_publico_hash = :token');
+            $stmt = $pdo->prepare('SELECT id, nome, data_inicio, data_fim, status, local, descricao, imagem_url, formato, turnos, quantidade_grupos, classificados_por_grupo, categoria, data_referencia, criterios_desempate, regulamento_nome, regulamento_caminho, disputa_terceiro_lugar, duracao_periodo_minutos, prorrogacao_permitida FROM tb_campeonatos WHERE token_publico_hash = :token');
             $stmt->execute([':token' => $tokenHash]);
             return $stmt->fetch(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
@@ -159,7 +159,7 @@ class CampeonatosModel
 
         try {
             $stmt = $pdo->prepare(
-                'SELECT id, nome, data_inicio, data_fim, status, local, descricao, imagem_url, formato, turnos, quantidade_grupos, classificados_por_grupo, categoria, data_referencia, criterios_desempate, regulamento_nome, regulamento_caminho, token_inscricao_hash, inscricao_limite, valor_inscricao,
+                'SELECT id, nome, data_inicio, data_fim, status, local, descricao, imagem_url, formato, turnos, quantidade_grupos, classificados_por_grupo, categoria, data_referencia, criterios_desempate, regulamento_nome, regulamento_caminho, token_inscricao_hash, inscricao_limite, valor_inscricao, disputa_terceiro_lugar, duracao_periodo_minutos, prorrogacao_permitida,
                         (token_publico_hash IS NOT NULL) AS tem_link_publico
                  FROM tb_campeonatos
                  WHERE id = :id AND id_organizador = :id_organizador'

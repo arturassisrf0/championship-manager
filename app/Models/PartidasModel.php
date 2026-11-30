@@ -11,7 +11,16 @@ class PartidasModel
     {
         global $pdo;
         try {
-            $stmt=$pdo->prepare("UPDATE tb_partidas p SET id_time_mandante=:mandante_update,id_time_visitante=:visitante_update,data_hora=:data,id_local=:local
+            $stmt=$pdo->prepare("UPDATE tb_partidas p
+                SET id_time_mandante=:mandante_update,
+                    id_time_visitante=:visitante_update,
+                    data_hora=:data,
+                    id_local=:local,
+                    horario_publicado=CASE WHEN p.data_hora <> CAST(:data_horario_compare AS TIMESTAMP) THEN FALSE ELSE horario_publicado END,
+                    confirmacao_mandante_em=NULL,
+                    confirmacao_visitante_em=NULL,
+                    confirmacao_mandante_usuario=NULL,
+                    confirmacao_visitante_usuario=NULL
                 FROM tb_rodadas r JOIN tb_campeonatos c ON c.id=r.id_campeonato
                 JOIN tb_times tm ON tm.id=:mandante_check AND tm.id_campeonato=c.id
                 JOIN tb_times tv ON tv.id=:visitante_check AND tv.id_campeonato=c.id
@@ -27,6 +36,7 @@ class PartidasModel
                 ':mandante_compare' => $idMandante,
                 ':visitante_compare' => $idVisitante,
                 ':local' => $idLocal,
+                ':data_horario_compare' => $dataHora,
             ]);
             return $stmt->rowCount()===1;
         } catch (PDOException $e) { error_log('Erro ao editar partida: '.$e->getMessage()); return false; }
@@ -79,8 +89,12 @@ class PartidasModel
 
         try {
             $stmt = $pdo->prepare(
-                'SELECT p.id, p.id_rodada, p.id_time_vencedor, r.numero AS numero_rodada, r.fase, r.etapa, r.grupo, p.gols_time_mandante, p.gols_time_visitante,
-                        p.data_hora, p.status, p.id_local, (p.token_sumula_hash IS NOT NULL) AS tem_link_sumula,
+                'SELECT p.id, p.id_rodada, p.id_time_vencedor, r.numero AS numero_rodada, r.fase, r.etapa, r.grupo, r.tipo, p.gols_time_mandante, p.gols_time_visitante,
+                        p.data_hora, p.status, p.id_local, p.arbitro_principal, p.arbitro_auxiliar,
+                        p.id_capitao_mandante, p.id_capitao_visitante, p.id_time_saida_bola,
+                        p.horario_publicado, p.confirmacao_mandante_em, p.confirmacao_visitante_em,
+                        p.cronometro_periodo, p.cronometro_status, p.cronometro_inicio, p.cronometro_acumulado,
+                        (p.token_sumula_hash IS NOT NULL) AS tem_link_sumula,
                         tm.id AS id_time_mandante, tm.nome AS time_mandante, tm.imagem_url AS imagem_mandante,
                         tv.id AS id_time_visitante, tv.nome AS time_visitante, tv.imagem_url AS imagem_visitante
                  FROM tb_partidas p JOIN tb_rodadas r ON r.id = p.id_rodada
@@ -128,8 +142,14 @@ class PartidasModel
         try {
             $stmt = $pdo->prepare(
                 'SELECT p.id, p.id_rodada, p.id_time_vencedor, p.gols_time_mandante, p.gols_time_visitante,
-                        p.data_hora, p.status, p.id_local, (p.token_sumula_hash IS NOT NULL) AS tem_link_sumula, r.numero AS numero_rodada, r.fase, r.etapa, r.grupo,
+                        p.data_hora, p.status, p.id_local, p.arbitro_principal, p.arbitro_auxiliar,
+                        p.id_capitao_mandante, p.id_capitao_visitante, p.id_time_saida_bola,
+                        p.horario_publicado, p.confirmacao_mandante_em, p.confirmacao_visitante_em,
+                        p.confirmacao_mandante_usuario, p.confirmacao_visitante_usuario,
+                        p.cronometro_periodo, p.cronometro_status, p.cronometro_inicio, p.cronometro_acumulado,
+                        (p.token_sumula_hash IS NOT NULL) AS tem_link_sumula, r.numero AS numero_rodada, r.fase, r.etapa, r.grupo,
                         c.id AS id_campeonato, c.nome AS nome_campeonato,
+                        c.duracao_periodo_minutos, c.prorrogacao_permitida,
                         tm.id AS id_time_mandante, tm.nome AS time_mandante, tm.imagem_url AS imagem_mandante,
                         tv.id AS id_time_visitante, tv.nome AS time_visitante, tv.imagem_url AS imagem_visitante
                  FROM tb_partidas p
@@ -153,7 +173,11 @@ class PartidasModel
         try {
             $stmt = $pdo->prepare(
                 'SELECT p.id, p.id_rodada, p.gols_time_mandante, p.gols_time_visitante,
-                        p.data_hora, p.status, r.numero AS numero_rodada,
+                        p.data_hora, p.status, p.id_local, p.arbitro_principal, p.arbitro_auxiliar,
+                        p.id_capitao_mandante, p.id_capitao_visitante, p.id_time_saida_bola,
+                        p.horario_publicado, p.cronometro_periodo, p.cronometro_status,
+                        p.cronometro_inicio, p.cronometro_acumulado,
+                        r.numero AS numero_rodada,
                         c.id AS id_campeonato, c.nome AS nome_campeonato, c.imagem_url AS imagem_campeonato,
                         tm.id AS id_time_mandante, tm.nome AS time_mandante, tm.imagem_url AS imagem_mandante,
                         tv.id AS id_time_visitante, tv.nome AS time_visitante, tv.imagem_url AS imagem_visitante
@@ -218,12 +242,15 @@ class PartidasModel
 
         try {
             $stmt = $pdo->prepare(
-                'SELECT e.id, e.id_atleta, e.tipo, e.minuto, a.nome AS nome_atleta, ta.numero,
-                        t.nome AS nome_time
+                'SELECT e.id, e.id_atleta, e.tipo, e.minuto, e.periodo, e.id_time,
+                        COALESCE(a.nome, \'Atleta não informado\') AS nome_atleta,
+                        ta.numero,
+                        COALESCE(t.nome, tt.nome) AS nome_time
                  FROM tb_eventos_partida e
-                 JOIN tb_atletas a ON a.id = e.id_atleta
-                 JOIN tb_time_atletas ta ON ta.id_atleta = a.id
-                 JOIN tb_times t ON t.id = ta.id_time
+                 LEFT JOIN tb_atletas a ON a.id = e.id_atleta
+                 LEFT JOIN tb_time_atletas ta ON ta.id_atleta = a.id
+                 LEFT JOIN tb_times t ON t.id = ta.id_time
+                 LEFT JOIN tb_times tt ON tt.id = e.id_time
                  WHERE e.id_partida = :id_partida
                    AND t.id IN (
                        SELECT id_time_mandante FROM tb_partidas WHERE id = :partida_mandante
@@ -272,14 +299,90 @@ class PartidasModel
                 FROM tb_times t LEFT JOIN participacoes x ON x.id_time = t.id
                 WHERE t.id_campeonato = :campeonato_times
                 GROUP BY t.id, t.nome, t.imagem_url, t.grupo
-                ORDER BY t.grupo NULLS FIRST, pontos DESC, saldo DESC, gols_pro DESC, vitorias DESC, t.nome ASC"
+                "
             );
             $stmt->execute([
                 ':campeonato_mandante' => $idCampeonato,
                 ':campeonato_visitante' => $idCampeonato,
                 ':campeonato_times' => $idCampeonato,
             ]);
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $linhas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $eventos = $pdo->prepare(
+                'SELECT ta.id_time,
+                        COUNT(*) FILTER (WHERE e.tipo = \'CARTAO_AMARELO\') AS cartoes_amarelos,
+                        COUNT(*) FILTER (WHERE e.tipo = \'CARTAO_VERMELHO\') AS cartoes_vermelhos,
+                        COUNT(*) FILTER (WHERE e.tipo = \'FALTA\') AS faltas
+                 FROM tb_eventos_partida e
+                 JOIN tb_atletas a ON a.id = e.id_atleta
+                 JOIN tb_time_atletas ta ON ta.id_atleta = a.id
+                 JOIN tb_partidas p ON p.id = e.id_partida
+                 JOIN tb_rodadas r ON r.id = p.id_rodada
+                 JOIN tb_times t ON t.id = ta.id_time
+                 WHERE r.id_campeonato = :campeonato AND p.status = \'FINALIZADA\'
+                   AND ta.id_time IN (p.id_time_mandante, p.id_time_visitante)
+                 GROUP BY ta.id_time'
+            );
+            $eventos->execute([':campeonato' => $idCampeonato]);
+            $eventosPorTime = [];
+            foreach ($eventos->fetchAll(PDO::FETCH_ASSOC) as $evento) {
+                $eventosPorTime[(int) $evento['id_time']] = [
+                    'cartoes_amarelos' => (int) $evento['cartoes_amarelos'],
+                    'cartoes_vermelhos' => (int) $evento['cartoes_vermelhos'],
+                    'faltas' => (int) $evento['faltas'],
+                ];
+            }
+
+            $confrontosStmt = $pdo->prepare(
+                'SELECT p.id_time_mandante AS mandante,
+                        p.id_time_visitante AS visitante,
+                        p.gols_time_mandante AS gols_mandante,
+                        p.gols_time_visitante AS gols_visitante
+                 FROM tb_partidas p
+                 JOIN tb_rodadas r ON r.id = p.id_rodada
+                 WHERE r.id_campeonato = :campeonato
+                   AND r.fase IN (\'PONTOS_CORRIDOS\',\'GRUPOS\')
+                   AND p.status = \'FINALIZADA\''
+            );
+            $confrontosStmt->execute([':campeonato' => $idCampeonato]);
+            $confrontos = $confrontosStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $criteriosStmt = $pdo->prepare('SELECT criterios_desempate FROM tb_campeonatos WHERE id = :id');
+            $criteriosStmt->execute([':id' => $idCampeonato]);
+            $valor = $criteriosStmt->fetchColumn();
+            $criterios = is_string($valor) ? json_decode($valor, true) : [];
+            $criterios = is_array($criterios) ? $criterios : \App\Domain\CriteriosDesempate::PADRAO;
+
+            foreach ($linhas as &$linha) {
+                $idTime = (int) $linha['id'];
+                $linha['cartoes_amarelos'] = $eventosPorTime[$idTime]['cartoes_amarelos'] ?? 0;
+                $linha['cartoes_vermelhos'] = $eventosPorTime[$idTime]['cartoes_vermelhos'] ?? 0;
+                $linha['faltas'] = $eventosPorTime[$idTime]['faltas'] ?? 0;
+                $linha['jogos'] = (int) $linha['jogos'];
+                $linha['vitorias'] = (int) $linha['vitorias'];
+                $linha['empates'] = (int) $linha['empates'];
+                $linha['derrotas'] = (int) $linha['derrotas'];
+                $linha['gols_pro'] = (int) $linha['gols_pro'];
+                $linha['gols_contra'] = (int) $linha['gols_contra'];
+                $linha['saldo'] = (int) $linha['saldo'];
+                $linha['pontos'] = (int) $linha['pontos'];
+            }
+            unset($linha);
+
+            $porGrupo = [];
+            foreach ($linhas as $linha) {
+                $grupo = $linha['grupo'] ?? 'GERAL';
+                $porGrupo[$grupo][] = $linha;
+            }
+            ksort($porGrupo);
+            $ordenadas = [];
+            foreach ($porGrupo as $grupo => $tabela) {
+                $ordenadas = array_merge(
+                    $ordenadas,
+                    \App\Domain\CriteriosClassificacao::ordenar($tabela, $criterios, $confrontos)
+                );
+            }
+            return $ordenadas;
         } catch (PDOException $e) {
             error_log('Erro ao calcular classificacao: ' . $e->getMessage());
             return false;
@@ -293,7 +396,8 @@ class PartidasModel
             $stmt=$pdo->prepare("SELECT p.id_time_vencedor,p.id_time_mandante,p.id_time_visitante,p.gols_time_mandante,p.gols_time_visitante,p.status
                 FROM tb_partidas p JOIN tb_rodadas r ON r.id=p.id_rodada
                 WHERE r.id_campeonato=:id AND r.fase='MATA_MATA'
-                  AND r.etapa=(SELECT MAX(etapa) FROM tb_rodadas WHERE id_campeonato=:id_max AND fase='MATA_MATA')");
+                  AND r.tipo='FINAL'
+                  AND r.etapa=(SELECT MAX(etapa) FROM tb_rodadas WHERE id_campeonato=:id_max AND fase='MATA_MATA' AND tipo='FINAL')");
             $stmt->execute([':id'=>$idCampeonato, ':id_max'=>$idCampeonato]);
             $partidas=$stmt->fetchAll(PDO::FETCH_ASSOC);
             if (count($partidas)!==1 || $partidas[0]['status']!=='FINALIZADA') return null;
@@ -314,7 +418,7 @@ class PartidasModel
         }
     }
 
-    public function registrarEvento(int $idPartida, int $idAtleta, string $tipo, int $minuto): bool
+    public function registrarEvento(int $idPartida, ?int $idAtleta, string $tipo, int $minuto, ?int $idTimeInformado = null): bool
     {
         global $pdo;
 
@@ -325,30 +429,53 @@ class PartidasModel
             $status->execute([':id' => $idPartida]);
             if ($status->fetchColumn() === 'FINALIZADA') { $pdo->rollBack(); return false; }
 
-            $stmtTime = $pdo->prepare(
+            $idTimeAtleta = null;
+            if ($idAtleta !== null) {
+                $stmtTime = $pdo->prepare(
                 'SELECT t.id
                  FROM tb_partidas p
                  JOIN tb_times t ON t.id IN (p.id_time_mandante, p.id_time_visitante)
                  JOIN tb_time_atletas ta ON ta.id_time = t.id AND ta.id_atleta = :id_atleta
                  WHERE p.id = :id_partida'
-            );
-            $stmtTime->execute([':id_atleta' => $idAtleta, ':id_partida' => $idPartida]);
-            $idTimeAtleta = $stmtTime->fetchColumn();
-
-            if ($idTimeAtleta === false) {
+                );
+                $stmtTime->execute([':id_atleta' => $idAtleta, ':id_partida' => $idPartida]);
+                $idTimeAtleta = $stmtTime->fetchColumn();
+            }
+            if ($idTimeAtleta === false || ($idAtleta === null && $idTimeInformado === null)) {
                 $pdo->rollBack();
                 return false;
             }
+            if ($idTimeAtleta === null) {
+                $validaTime = $pdo->prepare(
+                    'SELECT 1 FROM tb_partidas p
+                     WHERE p.id = :partida
+                       AND :time IN (p.id_time_mandante, p.id_time_visitante)'
+                );
+                $validaTime->execute([':partida' => $idPartida, ':time' => $idTimeInformado]);
+                if (!$validaTime->fetchColumn()) {
+                    $pdo->rollBack();
+                    return false;
+                }
+                $idTimeAtleta = $idTimeInformado;
+            }
+
+            $periodoStmt = $pdo->prepare(
+                'SELECT cronometro_periodo FROM tb_partidas WHERE id = :partida'
+            );
+            $periodoStmt->execute([':partida' => $idPartida]);
+            $periodo = (int) $periodoStmt->fetchColumn();
 
             $stmtEvento = $pdo->prepare(
-                'INSERT INTO tb_eventos_partida (id_atleta, id_partida, tipo, minuto)
-                 VALUES (:id_atleta, :id_partida, :tipo, :minuto)'
+                'INSERT INTO tb_eventos_partida (id_atleta, id_partida, tipo, minuto, periodo, id_time)
+                 VALUES (:id_atleta, :id_partida, :tipo, :minuto, :periodo, :id_time)'
             );
             $stmtEvento->execute([
                 ':id_atleta' => $idAtleta,
                 ':id_partida' => $idPartida,
                 ':tipo' => $tipo,
                 ':minuto' => $minuto,
+                ':periodo' => $periodo,
+                ':id_time' => $idTimeAtleta,
             ]);
 
             if ($tipo === 'GOL') {

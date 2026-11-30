@@ -19,7 +19,10 @@ final class CampeonatoConfiguracaoModel
         int $grupos,
         int $classificados,
         string $descricao,
-        array $criterios
+        array $criterios,
+        bool $disputaTerceiroLugar = false,
+        int $duracaoPeriodoMinutos = 20,
+        bool $prorrogacaoPermitida = false
     ): bool {
         try {
             $sql = 'UPDATE tb_campeonatos
@@ -28,7 +31,10 @@ final class CampeonatoConfiguracaoModel
                         quantidade_grupos = :grupos,
                         classificados_por_grupo = :classificados,
                         descricao = :descricao,
-                        criterios_desempate = CAST(:criterios AS JSONB)
+                        criterios_desempate = CAST(:criterios AS JSONB),
+                        disputa_terceiro_lugar = :terceiro,
+                        duracao_periodo_minutos = :duracao,
+                        prorrogacao_permitida = :prorrogacao
                     WHERE id = :id AND id_organizador = :organizador';
             $stmt = $this->pdo->prepare($sql);
             $stmt->execute([
@@ -38,6 +44,9 @@ final class CampeonatoConfiguracaoModel
                 ':classificados' => $classificados,
                 ':descricao' => $descricao,
                 ':criterios' => json_encode($criterios, JSON_UNESCAPED_UNICODE),
+                ':terceiro' => $disputaTerceiroLugar,
+                ':duracao' => $duracaoPeriodoMinutos,
+                ':prorrogacao' => $prorrogacaoPermitida,
                 ':id' => $idCampeonato,
                 ':organizador' => $idOrganizador,
             ]);

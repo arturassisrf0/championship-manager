@@ -195,13 +195,73 @@ final class InscricaoController extends BaseCampeonatoController
         exit;
     }
 
+    public function confirmarHorarioEquipe(string $idCampeonato, string $idPartida): void
+    {
+        $this->exigirLoginEquipe();
+        $cid = $this->idValido($idCampeonato);
+        $pid = $this->idValido($idPartida);
+        if (!$cid || !$pid) {
+            http_response_code(404);
+            return;
+        }
+        if (!$this->validarTokenCsrf()) {
+            http_response_code(403);
+            echo 'Sessão expirada.';
+            return;
+        }
+        $match = (new \App\Models\PartidasModel())->buscarDetalhe($pid);
+        if (!is_array($match) || (int) $match['id_campeonato'] !== $cid) {
+            http_response_code(404);
+            return;
+        }
+        $idTime = 0;
+        $inscricao = $this->buscarInscricaoConfirmadaDoUsuario((int) $_SESSION['usuario_id'], $cid);
+        if (is_array($inscricao)) {
+            $idTime = (int) $inscricao['id_time_confirmado'];
+        }
+        if ($idTime === 0
+            || !in_array($idTime, [(int) $match['id_time_mandante'], (int) $match['id_time_visitante']], true)) {
+            http_response_code(403);
+            echo 'Somente uma equipe desta partida pode confirmar o horário.';
+            return;
+        }
+        $operacao = new \App\Models\PartidaOperacaoModel($this->pdo);
+        if (!$operacao->confirmarHorario($pid, (int) $_SESSION['usuario_id'], $idTime)) {
+            http_response_code(409);
+            echo 'O horário ainda não foi publicado ou não pôde ser confirmado.';
+            return;
+        }
+        $_SESSION['sucesso_home'] = 'Horário confirmado. O organizador verá seu aceite.';
+        header('Location: ' . BASE_URL . '/meus-campeonatos');
+        exit;
+    }
+
+    private function buscarInscricaoConfirmadaDoUsuario(int $idResponsavel, int $idCampeonato): array|false
+    {
+        try {
+            $stmt = $this->pdo->prepare(
+                'SELECT id_time_confirmado
+                 FROM tb_inscricoes
+                 WHERE id_responsavel = :responsavel
+                   AND id_campeonato = :campeonato
+                   AND status = \'CONFIRMADA\''
+            );
+            $stmt->execute([':responsavel' => $idResponsavel, ':campeonato' => $idCampeonato]);
+            return $stmt->fetch(\PDO::FETCH_ASSOC);
+        } catch (\PDOException $e) {
+            error_log('Erro ao buscar inscrição confirmada: ' . $e->getMessage());
+            return false;
+        }
+    }
+
     public function meusCampeonatos(): void
     {
         $this->exigirLoginEquipe();
         $model = new InscricoesModel($this->pdo);
         $confirmadas = $model->listarConfirmadasDaEquipe((int) $_SESSION['usuario_id']);
         $todas = $this->listarTodasDaEquipe((int) $_SESSION['usuario_id']);
-        if ($confirmadas === false || $todas === false) {
+        $partidasPendentes = $this->listarPartidasParaConfirmar((int) $_SESSION['usuario_id']);
+        if ($confirmadas === false || $todas === false || $partidasPendentes === false) {
             http_response_code(500);
             echo 'Não foi possível carregar suas inscrições.';
             return;
@@ -210,6 +270,7 @@ final class InscricaoController extends BaseCampeonatoController
         $this->view('inscricao/meus-campeonatos', [
             'confirmadas' => $confirmadas,
             'todas' => $todas,
+            'partidasPendentes' => $partidasPendentes,
             'csrfToken' => $_SESSION['csrf_token'],
         ]);
     }
@@ -479,6 +540,38 @@ final class InscricaoController extends BaseCampeonatoController
         $_SESSION['dados_inscricao'] = $dados;
         header('Location: ' . BASE_URL . '/inscricao/' . rawurlencode($token));
         exit;
+    }
+
+    private function listarPartidasParaConfirmar(int $idResponsavel): array|false
+    {
+        try {
+            $stmt = $this->pdo->prepare(
+                'SELECT p.id, p.data_hora, p.horario_publicado,
+                        c.id AS id_campeonato, c.nome AS nome_campeonato,
+                        tm.nome AS time_mandante, tv.nome AS time_visitante,
+                        i.id_time_confirmado,
+                        ch.confirmado_em
+                 FROM tb_inscricoes i
+                 JOIN tb_campeonatos c ON c.id = i.id_campeonato
+                 JOIN tb_rodadas r ON r.id_campeonato = c.id
+                 JOIN tb_partidas p ON p.id_rodada = r.id
+                 JOIN tb_times tm ON tm.id = p.id_time_mandante
+                 JOIN tb_times tv ON tv.id = p.id_time_visitante
+                 LEFT JOIN tb_confirmacoes_horario ch
+                   ON ch.id_partida = p.id
+                  AND ch.id_responsavel = i.id_responsavel
+                 WHERE i.id_responsavel = :responsavel
+                   AND i.status = \'CONFIRMADA\'
+                   AND i.id_time_confirmado IN (p.id_time_mandante, p.id_time_visitante)
+                   AND p.horario_publicado = TRUE
+                 ORDER BY p.data_hora'
+            );
+            $stmt->execute([':responsavel' => $idResponsavel]);
+            return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\PDOException $e) {
+            error_log('Erro ao listar partidas para confirmar horário: ' . $e->getMessage());
+            return false;
+        }
     }
 
     private function listarTodasDaEquipe(int $idResponsavel): array|false

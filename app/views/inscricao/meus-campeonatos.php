@@ -12,6 +12,22 @@
     <?php require dirname(__DIR__) . '/layouts/navbar.php'; ?>
     <main class="container py-4 py-lg-5">
         <h1>Meus campeonatos inscritos</h1>
+        <section class="mt-4 mb-4">
+            <h2 class="h3">Horários das partidas</h2>
+            <?php if (!empty($partidasPendentes)): foreach ($partidasPendentes as $partidaEquipe): ?>
+                <article class="painel mb-3">
+                    <strong><?= htmlspecialchars($partidaEquipe['nome_campeonato'], ENT_QUOTES, 'UTF-8') ?></strong>
+                    <p class="mb-2"><?= htmlspecialchars($partidaEquipe['time_mandante'], ENT_QUOTES, 'UTF-8') ?> × <?= htmlspecialchars($partidaEquipe['time_visitante'], ENT_QUOTES, 'UTF-8') ?></p>
+                    <p class="mb-2"><?= (new DateTimeImmutable($partidaEquipe['data_hora']))->format('d/m/Y H:i') ?></p>
+                    <?php if (!empty($partidaEquipe['confirmado_em'])): ?><span class="badge text-bg-success">Confirmado em <?= (new DateTimeImmutable($partidaEquipe['confirmado_em']))->format('d/m/Y H:i') ?></span><?php else: ?><span class="badge text-bg-warning mb-2">Pendente</span><form method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$partidaEquipe['id_campeonato'] ?>/partidas/<?= (int)$partidaEquipe['id'] ?>/confirmar-horario">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                        <button class="btn btn-outline-primary" type="submit">Confirmar ciência do horário</button>
+                    </form><?php endif; ?>
+                </article>
+            <?php endforeach; else: ?>
+                <p class="text-secondary">Nenhum horário publicado aguardando sua confirmação.</p>
+            <?php endif; ?>
+        </section>
         <?php if ($confirmadas === []): ?><div class="alert alert-info">Nenhum campeonato confirmado ainda. Complete sua inscrição e aguarde a resposta do organizador.</div><?php endif; ?>
         <div class="row g-3">
             <?php foreach ($confirmadas as $inscricao): ?>

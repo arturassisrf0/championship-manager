@@ -66,10 +66,15 @@ $router->post('/campeonatos/{id}/sorteio/grupos', [RodadasController::class, 'dr
 $router->post('/campeonatos/{id}/sorteio/previa', [RodadasController::class, 'previewRoundDraw']);
 $router->post('/campeonatos/{id}/sorteio/confirmar', [RodadasController::class, 'createRoundDraw']);
 $router->post('/campeonatos/{id}/mata-mata/proxima-fase', [RodadasController::class, 'gerarProximaEtapaMataMata']);
+$router->post('/campeonatos/{id}/mata-mata/ajustar', [RodadasController::class, 'ajustarChave']);
 $router->post('/campeonatos/{id}/link-publico', [CompartilhamentoController::class, 'gerarLinkCampeonato']);
 $router->post('/campeonatos/{id}/rodadas/{idRodada}/partidas', [RodadasController::class, 'createMatch']);
 $router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/status', [PartidasController::class, 'updateMatchStatus']);
 $router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/editar', [PartidasController::class, 'editarPartida']);
+$router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/dados', [PartidasController::class, 'atualizarDadosPartida']);
+$router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/horario-publicar', [PartidasController::class, 'publicarHorario']);
+$router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/cronometro', [PartidasController::class, 'acaoCronometro']);
+$router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/confirmar-horario', [InscricaoController::class, 'confirmarHorarioEquipe']);
 $router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/excluir', [PartidasController::class, 'excluirPartida']);
 $router->get('/campeonatos/{idCampeonato}/partidas/{idPartida}/sumula', [PartidasController::class, 'showMatchSheet']);
 $router->post('/campeonatos/{idCampeonato}/partidas/{idPartida}/sumula', [PartidasController::class, 'addSheetEvent']);

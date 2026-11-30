@@ -32,6 +32,10 @@ final class CampeonatoConfiguracaoController extends BaseCampeonatoController
         }
         $this->confirmarImpacto($cid, $campeonato);
         $criterios = CriteriosDesempate::normalizar((array) ($_POST['criterios_desempate'] ?? []));
+        $disputaTerceiroLugar = isset($_POST['disputa_terceiro_lugar']);
+        $duracaoPeriodo = filter_var($_POST['duracao_periodo_minutos'] ?? 20, FILTER_VALIDATE_INT);
+        $duracaoPeriodo = $duracaoPeriodo === false ? 20 : $duracaoPeriodo;
+        $prorrogacaoPermitida = isset($_POST['prorrogacao_permitida']);
         $ok = (new CampeonatoConfiguracaoModel($this->pdo))->atualizar(
             $cid,
             (int) $_SESSION['usuario_id'],
@@ -40,7 +44,10 @@ final class CampeonatoConfiguracaoController extends BaseCampeonatoController
             $resultado['grupos'],
             $resultado['classificados'],
             $resultado['descricao'],
-            $criterios ?? CriteriosDesempate::PADRAO
+            $criterios ?? CriteriosDesempate::PADRAO,
+            $disputaTerceiroLugar,
+            $duracaoPeriodo,
+            $prorrogacaoPermitida
         );
         if (!$ok) {
             $this->voltarComErro($cid, 'Não foi possível salvar as configurações. Tente novamente.');

@@ -29,8 +29,8 @@
             <?php if ($jaPossuiRodadas): ?>
                 <div class="alert alert-info">Ja existem rodadas. Volte ao gerenciamento e escolha Remover rodadas para refazer o sorteio.</div>
                 <a class="btn btn-outline-primary" href="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/gerenciar#rodadas">Gerenciar rodadas</a>
-            <?php elseif ($usaGrupos && count($times) < (int)$campeonato['quantidade_grupos'] * 3): ?>
-                <div class="alert alert-warning">Cadastre pelo menos <?= (int)$campeonato['quantidade_grupos'] * 3 ?> times para formar <?= (int)$campeonato['quantidade_grupos'] ?> grupos com no mínimo 3 integrantes cada.</div>
+            <?php elseif ($usaGrupos && count($times) < (int)$campeonato['quantidade_grupos']): ?>
+                <div class="alert alert-warning">Cadastre pelo menos <?= (int)$campeonato['quantidade_grupos'] ?> times para formar <?= (int)$campeonato['quantidade_grupos'] ?> grupos.</div>
                 <a class="btn btn-primary" href="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/times/novo">Cadastrar time</a>
             <?php elseif (count($times) < 2): ?>
                 <div class="alert alert-warning">Cadastre pelo menos dois times para fazer o sorteio.</div>
@@ -57,7 +57,7 @@
                     <?php $timesPorGrupo = []; foreach ($sorteio['grupos'] as $idTime => $grupo) $timesPorGrupo[$grupo][] = (int)$idTime; ksort($timesPorGrupo); ?>
                     <div class="draw-preview text-start mb-4" aria-live="polite">
                         <h2 class="h4 text-center mb-3">Grupos sorteados</h2>
-                        <p class="text-center text-secondary">Cada grupo tem no mínimo 3 times e no máximo <?= (int)$sorteio['limite_maximo_grupo'] ?>.</p>
+                        <p class="text-center text-secondary">Os grupos são distribuídos para não ultrapassar <?= (int)$sorteio['limite_maximo_grupo'] ?> times por grupo.</p>
                         <div class="row g-3">
                             <?php foreach ($timesPorGrupo as $grupo => $nomesGrupo): ?>
                                 <div class="col-md-6"><section class="preview-round h-100"><h3 class="h5">Grupo <?= htmlspecialchars($grupo, ENT_QUOTES, 'UTF-8') ?></h3>
@@ -79,13 +79,13 @@
                         <button class="btn btn-outline-primary" type="submit">Refazer sorteio dos grupos</button>
                     </form>
                 <?php elseif ($usaGrupos): ?>
-                    <?php $maximoSugerido = max(3, (int)ceil(count($times) / (int)$campeonato['quantidade_grupos'])); ?>
+                    <?php $maximoSugerido = max(1, (int)ceil(count($times) / (int)$campeonato['quantidade_grupos'])); ?>
                     <form method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/sorteio/grupos">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                         <div class="row justify-content-center mb-3"><div class="col-md-7 col-lg-5">
                             <label for="limite_maximo_grupo" class="form-label">Máximo de times por grupo</label>
-                            <input class="form-control" type="number" name="limite_maximo_grupo" id="limite_maximo_grupo" min="3" max="<?= count($times) ?>" value="<?= min(count($times), $maximoSugerido) ?>" required>
-                            <div class="form-text">Cada um dos <?= (int)$campeonato['quantidade_grupos'] ?> grupos terá no mínimo 3 times e não ultrapassará esse limite.</div>
+                            <input class="form-control" type="number" name="limite_maximo_grupo" id="limite_maximo_grupo" min="1" max="<?= count($times) ?>" value="<?= min(count($times), $maximoSugerido) ?>" required>
+                            <div class="form-text">Os <?= (int)$campeonato['quantidade_grupos'] ?> grupos serão distribuídos sem ultrapassar esse limite.</div>
                         </div></div>
                         <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-dice-5 me-2"></i>Sortear grupos</button>
                     </form>

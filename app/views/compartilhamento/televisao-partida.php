@@ -57,6 +57,14 @@
                     </div>
                 </div>
                 <p class="tv-exclusive-date"><?= (new DateTimeImmutable($partida['data_hora']))->format('d/m/Y H:i') ?></p>
+                <?php
+                    $acumuladoTv = (int) ($partida['cronometro_acumulado'] ?? 0);
+                    if (($partida['cronometro_status'] ?? 'PARADO') === 'RODANDO' && !empty($partida['cronometro_inicio'])) {
+                        $acumuladoTv += max(0, time() - strtotime($partida['cronometro_inicio']));
+                    }
+                    $acumuladoTv = min(120 * 60, $acumuladoTv);
+                ?>
+                <p class="tv-exclusive-date">Período <?= (int)($partida['cronometro_periodo'] ?? 1) ?> · <strong data-cronometro-tv="<?= $acumuladoTv ?>" data-cronometro-status="<?= htmlspecialchars($partida['cronometro_status'] ?? 'PARADO', ENT_QUOTES, 'UTF-8') ?>"><?= str_pad((string)intdiv($acumuladoTv,60),2,'0',STR_PAD_LEFT) ?>:<?= str_pad((string)($acumuladoTv%60),2,'0',STR_PAD_LEFT) ?></strong></p>
                 <?php if ($partida['eventos']): ?>
                     <div class="tv-events">
                         <?php foreach ($partida['eventos'] as $evento): ?>

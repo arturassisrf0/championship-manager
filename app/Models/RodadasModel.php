@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\GeradorDeChaves;
 use PDO;
 use PDOException;
 
@@ -33,8 +34,8 @@ class RodadasModel
 
     public function sortearGrupos(array $idsTimes, int $quantidadeGrupos, int $limiteMaximoGrupo): array|false
     {
-        if ($quantidadeGrupos < 1 || $limiteMaximoGrupo < 3
-            || count($idsTimes) < $quantidadeGrupos * 3
+        if ($quantidadeGrupos < 1 || $limiteMaximoGrupo < 1
+            || count($idsTimes) < $quantidadeGrupos
             || count($idsTimes) > $quantidadeGrupos * $limiteMaximoGrupo
             || count(array_unique($idsTimes)) !== count($idsTimes)) return false;
 
@@ -63,8 +64,8 @@ class RodadasModel
 
         if ($formato === 'FASE_GRUPOS' || $formato === 'GRUPOS_MATA_MATA') {
             $quantidadeGrupos = (int) ($campeonato['quantidade_grupos'] ?? 2);
-            if ($quantidadeGrupos < 2 || $limiteMaximoGrupo === null || $limiteMaximoGrupo < 3
-                || count($idsTimes) < $quantidadeGrupos * 3
+            if ($quantidadeGrupos < 1 || $limiteMaximoGrupo === null || $limiteMaximoGrupo < 1
+                || count($idsTimes) < $quantidadeGrupos
                 || count($idsTimes) > $quantidadeGrupos * $limiteMaximoGrupo) return false;
             $idsAtribuidos = array_map('intval', array_keys($gruposDosTimes));
             sort($idsAtribuidos);
@@ -75,7 +76,7 @@ class RodadasModel
             $gruposRecebidos = array_keys($quantidadesPorGrupo);
             sort($gruposRecebidos);
             if ($gruposDosTimes === [] || $idsAtribuidos !== $idsEsperados || $gruposRecebidos !== $gruposEsperados
-                || min($quantidadesPorGrupo) < 3 || max($quantidadesPorGrupo) > $limiteMaximoGrupo) return false;
+                || min($quantidadesPorGrupo) < 1 || max($quantidadesPorGrupo) > $limiteMaximoGrupo) return false;
 
             $timesPorGrupo = array_fill_keys($gruposEsperados, []);
             foreach ($gruposDosTimes as $idTime => $grupo) {
@@ -169,9 +170,9 @@ class RodadasModel
                 $quantidades=array_count_values($gruposDosTimes);
                 $gruposEsperados=array_map(static fn($indice)=>chr(65+$indice),range(0,(int)$campeonato['quantidade_grupos']-1));
                 $gruposRecebidos=array_keys($quantidades); sort($gruposRecebidos);
-                if ($limiteMaximoGrupo===null || $limiteMaximoGrupo<3 || count($times)>(int)$campeonato['quantidade_grupos']*$limiteMaximoGrupo
+                if ($limiteMaximoGrupo===null || $limiteMaximoGrupo<1 || count($times)<(int)$campeonato['quantidade_grupos'] || count($times)>(int)$campeonato['quantidade_grupos']*$limiteMaximoGrupo
                     || $idsAtribuidos!==$idsDoCampeonato || $gruposRecebidos!==$gruposEsperados
-                    || min($quantidades ?: [0])<3 || max($quantidades ?: [0])>$limiteMaximoGrupo) { $pdo->rollBack(); return false; }
+                    || min($quantidades ?: [0])<1 || max($quantidades ?: [0])>$limiteMaximoGrupo) { $pdo->rollBack(); return false; }
             }
 
             $limparGrupos=$pdo->prepare('UPDATE tb_times SET grupo=NULL WHERE id_campeonato=:id');
@@ -184,13 +185,17 @@ class RodadasModel
                 }
             }
 
-            $adicionarRodada = $pdo->prepare('INSERT INTO tb_rodadas (id_campeonato, numero, fase, etapa, grupo) VALUES (:campeonato, :numero, :fase, :etapa, :grupo) RETURNING id');
+            $adicionarRodada = $pdo->prepare('INSERT INTO tb_rodadas (id_campeonato, numero, fase, etapa, grupo, tipo) VALUES (:campeonato, :numero, :fase, :etapa, :grupo, :tipo) RETURNING id');
             $adicionarPartida = $pdo->prepare("INSERT INTO tb_partidas (id_rodada, id_time_mandante, id_time_visitante, data_hora, status) VALUES (:rodada, :mandante, :visitante, :data, 'AGENDADA')");
             $rodadasCriadas = count($sorteio);
             $dataInicial = new \DateTimeImmutable($inicio);
 
             foreach ($sorteio as $r => $dadosRodada) {
-                $adicionarRodada->execute([':campeonato' => $idCampeonato, ':numero' => $r + 1, ':fase'=>$dadosRodada['fase'] ?? 'PONTOS_CORRIDOS', ':etapa'=>$dadosRodada['etapa'] ?? $r + 1, ':grupo'=>$dadosRodada['grupo'] ?? null]);
+                $faseRodada = $dadosRodada['fase'] ?? 'PONTOS_CORRIDOS';
+                $tipoRodada = $faseRodada === 'MATA_MATA' && count($dadosRodada['partidas'] ?? []) === 1
+                    ? 'FINAL'
+                    : 'CHAVE';
+                $adicionarRodada->execute([':campeonato' => $idCampeonato, ':numero' => $r + 1, ':fase'=>$faseRodada, ':etapa'=>$dadosRodada['etapa'] ?? $r + 1, ':grupo'=>$dadosRodada['grupo'] ?? null, ':tipo'=>$tipoRodada]);
                 $idRodada = (int) $adicionarRodada->fetchColumn();
                 $dataRodada = $dataInicial->modify('+' . $r . ' weeks');
                 foreach ($dadosRodada['partidas'] as $i => $partida) {
@@ -210,12 +215,94 @@ class RodadasModel
         }
     }
 
+    public function ajustarChave(int $idCampeonato, int $idOrganizador, array $pares): bool
+    {
+        global $pdo;
+        try {
+            $pdo->beginTransaction();
+            $lock = $pdo->prepare(
+                'SELECT c.id
+                 FROM tb_campeonatos c
+                 WHERE c.id = :campeonato AND c.id_organizador = :organizador
+                 FOR UPDATE'
+            );
+            $lock->execute([':campeonato' => $idCampeonato, ':organizador' => $idOrganizador]);
+            if (!$lock->fetchColumn()) {
+                $pdo->rollBack();
+                return false;
+            }
+            $buscar = $pdo->prepare(
+                'SELECT p.id, p.status
+                 FROM tb_partidas p
+                 JOIN tb_rodadas r ON r.id = p.id_rodada
+                 WHERE r.id_campeonato = :campeonato
+                   AND r.fase = \'MATA_MATA\'
+                   AND r.etapa = 1
+                 ORDER BY p.id'
+            );
+            $buscar->execute([':campeonato' => $idCampeonato]);
+            $partidas = $buscar->fetchAll(PDO::FETCH_ASSOC);
+            if ($partidas === [] || count($partidas) !== count($pares)) {
+                $pdo->rollBack();
+                return false;
+            }
+            $idsUsados = [];
+            $update = $pdo->prepare(
+                'UPDATE tb_partidas
+                 SET id_time_mandante = :mandante, id_time_visitante = :visitante
+                 WHERE id = :partida AND status = \'AGENDADA\''
+            );
+            foreach ($partidas as $indice => $partida) {
+                $mandante = filter_var($pares[$indice]['mandante'] ?? null, FILTER_VALIDATE_INT);
+                $visitante = filter_var($pares[$indice]['visitante'] ?? null, FILTER_VALIDATE_INT);
+                if ($mandante === false || $visitante === false || $mandante === $visitante
+                    || isset($idsUsados[$mandante]) || isset($idsUsados[$visitante])) {
+                    $pdo->rollBack();
+                    return false;
+                }
+                $pertence = $pdo->prepare(
+                    'SELECT 1 FROM tb_times WHERE id IN (:mandante, :visitante)
+                     AND id_campeonato = :campeonato
+                     HAVING COUNT(*) = 2'
+                );
+                $pertence->execute([
+                    ':mandante' => $mandante,
+                    ':visitante' => $visitante,
+                    ':campeonato' => $idCampeonato,
+                ]);
+                if (!$pertence->fetchColumn()) {
+                    $pdo->rollBack();
+                    return false;
+                }
+                $idsUsados[$mandante] = true;
+                $idsUsados[$visitante] = true;
+                $update->execute([
+                    ':mandante' => $mandante,
+                    ':visitante' => $visitante,
+                    ':partida' => (int) $partida['id'],
+                ]);
+                if ($update->rowCount() !== 1) {
+                    $pdo->rollBack();
+                    return false;
+                }
+            }
+            $pdo->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('Erro ao ajustar chave: ' . $e->getMessage());
+            return false;
+        }
+    }
+
     public function gerarProximaEtapaMataMata(int $idCampeonato, int $idOrganizador): bool
     {
         global $pdo;
         try {
             $pdo->beginTransaction();
-            $stmt = $pdo->prepare('SELECT formato, turnos, quantidade_grupos, classificados_por_grupo FROM tb_campeonatos WHERE id=:id AND id_organizador=:organizador FOR UPDATE');
+            $stmt = $pdo->prepare('SELECT formato, turnos, quantidade_grupos, classificados_por_grupo, disputa_terceiro_lugar FROM tb_campeonatos WHERE id=:id AND id_organizador=:organizador FOR UPDATE');
             $stmt->execute([':id'=>$idCampeonato, ':organizador'=>$idOrganizador]);
             $campeonato = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$campeonato || !in_array($campeonato['formato'], ['MATA_MATA', 'GRUPOS_MATA_MATA'], true)) { $pdo->rollBack(); return false; }
@@ -223,6 +310,17 @@ class RodadasModel
             $fase = $pdo->prepare("SELECT COALESCE(MAX(etapa),0) FROM tb_rodadas WHERE id_campeonato=:id AND fase='MATA_MATA'");
             $fase->execute([':id'=>$idCampeonato]);
             $etapaAtual = (int)$fase->fetchColumn();
+            $finalExiste = $pdo->prepare(
+                "SELECT COUNT(*) FROM tb_rodadas
+                 WHERE id_campeonato = :id
+                   AND fase = 'MATA_MATA'
+                   AND tipo IN ('FINAL','TERCEIRO_LUGAR')"
+            );
+            $finalExiste->execute([':id' => $idCampeonato]);
+            if ((int) $finalExiste->fetchColumn() > 0) {
+                $pdo->rollBack();
+                return false;
+            }
             $grupos = $pdo->prepare("SELECT COUNT(*) FROM tb_rodadas WHERE id_campeonato=:id AND fase='GRUPOS'");
             $grupos->execute([':id'=>$idCampeonato]);
             $temFaseDeGrupos = (int)$grupos->fetchColumn() > 0;
@@ -248,15 +346,12 @@ class RodadasModel
                 ksort($porGrupo);
                 if (count($porGrupo) < 2) { $pdo->rollBack(); return false; }
                 foreach ($porGrupo as $tabela) if (count($tabela) < $classificados) { $pdo->rollBack(); return false; }
+                $pares = GeradorDeChaves::cruzamentos($porGrupo, $classificados);
+                if ($pares === false) { $pdo->rollBack(); return false; }
                 $idsClassificados = [];
-                $gruposLista = array_keys($porGrupo);
-                for ($i=0; $i<count($gruposLista); $i+=2) {
-                    $grupoA=$porGrupo[$gruposLista[$i]]; $grupoB=$porGrupo[$gruposLista[$i+1]] ?? null;
-                    if (!$grupoB) { $pdo->rollBack(); return false; }
-                    $idsClassificados[] = (int)$grupoA[0]['id'];
-                    $idsClassificados[] = (int)$grupoB[1]['id'];
-                    $idsClassificados[] = (int)$grupoB[0]['id'];
-                    $idsClassificados[] = (int)$grupoA[1]['id'];
+                foreach ($pares as $par) {
+                    $idsClassificados[] = $par[0];
+                    $idsClassificados[] = $par[1];
                 }
                 $etapaAtual = 1;
             } else {
@@ -280,14 +375,54 @@ class RodadasModel
                 $vencedores->execute([':id'=>$idCampeonato, ':etapa'=>$etapaAtual]);
                 $idsClassificados = array_map('intval', array_filter($vencedores->fetchAll(PDO::FETCH_COLUMN)));
                 if (count($idsClassificados) < 2 || count($idsClassificados) % 2 !== 0) { $pdo->rollBack(); return false; }
+                $perdedores = [];
+                if ((bool) $campeonato['disputa_terceiro_lugar'] && $quantidadePartidas === 2) {
+                    $partidasSemifinais = $pdo->prepare(
+                        'SELECT p.id_time_mandante, p.id_time_visitante, p.id_time_vencedor,
+                                p.gols_time_mandante, p.gols_time_visitante
+                         FROM tb_partidas p
+                         JOIN tb_rodadas r ON r.id = p.id_rodada
+                         WHERE r.id_campeonato = :id
+                           AND r.fase = \'MATA_MATA\'
+                           AND r.etapa = :etapa
+                         ORDER BY p.id'
+                    );
+                    $partidasSemifinais->execute([':id' => $idCampeonato, ':etapa' => $etapaAtual]);
+                    foreach ($partidasSemifinais->fetchAll(PDO::FETCH_ASSOC) as $partidaSemi) {
+                        $mandante = (int) $partidaSemi['id_time_mandante'];
+                        $visitante = (int) $partidaSemi['id_time_visitante'];
+                        $vencedor = $partidaSemi['id_time_vencedor'] !== null
+                            ? (int) $partidaSemi['id_time_vencedor']
+                            : ((int) $partidaSemi['gols_time_mandante'] > (int) $partidaSemi['gols_time_visitante'] ? $mandante : $visitante);
+                        $perdedores[] = $vencedor === $mandante ? $visitante : $mandante;
+                    }
+                }
                 $etapaAtual++;
+                if ((bool) $campeonato['disputa_terceiro_lugar'] && count($perdedores) === 2) {
+                    $numeroStmt=$pdo->prepare('SELECT COALESCE(MAX(numero),0)+1 FROM tb_rodadas WHERE id_campeonato=:id');
+                    $numeroStmt->execute([':id'=>$idCampeonato]);
+                    $numeroFinal=(int)$numeroStmt->fetchColumn();
+                    $inserirFinal=$pdo->prepare("INSERT INTO tb_rodadas (id_campeonato,numero,fase,etapa,tipo) VALUES (:id,:numero,'MATA_MATA',:etapa,'FINAL') RETURNING id");
+                    $inserirFinal->execute([':id'=>$idCampeonato, ':numero'=>$numeroFinal, ':etapa'=>$etapaAtual]);
+                    $idFinal=(int)$inserirFinal->fetchColumn();
+                    $inserirPartida=$pdo->prepare("INSERT INTO tb_partidas (id_rodada,id_time_mandante,id_time_visitante,data_hora,status) VALUES (:rodada,:mandante,:visitante,NOW()+'2 hours','AGENDADA')");
+                    $inserirPartida->execute([':rodada'=>$idFinal, ':mandante'=>$idsClassificados[0], ':visitante'=>$idsClassificados[1]]);
+
+                    $inserirTerceiro=$pdo->prepare("INSERT INTO tb_rodadas (id_campeonato,numero,fase,etapa,tipo) VALUES (:id,:numero,'MATA_MATA',:etapa,'TERCEIRO_LUGAR') RETURNING id");
+                    $inserirTerceiro->execute([':id'=>$idCampeonato, ':numero'=>$numeroFinal+1, ':etapa'=>$etapaAtual]);
+                    $idTerceiro=(int)$inserirTerceiro->fetchColumn();
+                    $inserirPartida->execute([':rodada'=>$idTerceiro, ':mandante'=>$perdedores[0], ':visitante'=>$perdedores[1]]);
+                    $pdo->commit();
+                    return true;
+                }
             }
 
             $numeroStmt=$pdo->prepare('SELECT COALESCE(MAX(numero),0)+1 FROM tb_rodadas WHERE id_campeonato=:id');
             $numeroStmt->execute([':id'=>$idCampeonato]);
             $numero=(int)$numeroStmt->fetchColumn();
-            $inserirRodada=$pdo->prepare("INSERT INTO tb_rodadas (id_campeonato,numero,fase,etapa) VALUES (:id,:numero,'MATA_MATA',:etapa) RETURNING id");
-            $inserirRodada->execute([':id'=>$idCampeonato, ':numero'=>$numero, ':etapa'=>$etapaAtual]);
+            $tipoRodada = count($idsClassificados) === 2 ? 'FINAL' : 'CHAVE';
+            $inserirRodada=$pdo->prepare("INSERT INTO tb_rodadas (id_campeonato,numero,fase,etapa,tipo) VALUES (:id,:numero,'MATA_MATA',:etapa,:tipo) RETURNING id");
+            $inserirRodada->execute([':id'=>$idCampeonato, ':numero'=>$numero, ':etapa'=>$etapaAtual, ':tipo'=>$tipoRodada]);
             $idRodada=(int)$inserirRodada->fetchColumn();
             $inserirPartida=$pdo->prepare("INSERT INTO tb_partidas (id_rodada,id_time_mandante,id_time_visitante,data_hora,status) VALUES (:rodada,:mandante,:visitante,NOW()+(CAST(:deslocamento AS INTEGER) * INTERVAL '2 hours'),'AGENDADA')");
             foreach (array_chunk($idsClassificados,2) as $indice=>$par) {
@@ -308,7 +443,7 @@ class RodadasModel
 
         try {
             $stmt = $pdo->prepare(
-                'SELECT id, numero, fase, etapa, grupo FROM tb_rodadas
+                'SELECT id, numero, fase, etapa, grupo, tipo FROM tb_rodadas
                  WHERE id_campeonato = :id_campeonato ORDER BY numero'
             );
             $stmt->execute([':id_campeonato' => $idCampeonato]);

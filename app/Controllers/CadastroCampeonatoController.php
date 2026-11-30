@@ -92,7 +92,7 @@ class CadastroCampeonatoController extends BaseCampeonatoController
             || !is_int($classificadosPorGrupo) || $classificadosPorGrupo < 1
             || !CategoriaSub::valida($categoria)
             || $dataReferencia === ''
-            || ($formato === 'GRUPOS_MATA_MATA' && (!in_array($quantidadeGrupos, [2, 4, 8], true) || $classificadosPorGrupo !== 2))
+            || ($formato === 'GRUPOS_MATA_MATA' && (!in_array($quantidadeGrupos, [2, 4, 8], true) || $classificadosPorGrupo < 1))
         ) {
             $_SESSION['erro_campeonato'] = 'Confira o nome, o local, a descrição e as datas informadas.';
             header('Location: ' . BASE_URL . '/registrar-campeonato');

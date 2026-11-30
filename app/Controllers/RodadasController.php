@@ -137,11 +137,11 @@ class RodadasController extends BaseCampeonatoController
         $quantidadeGrupos = (int) ($campeonato['quantidade_grupos'] ?? 0);
         $limiteMaximoGrupo = filter_var($_POST['limite_maximo_grupo'] ?? null, FILTER_VALIDATE_INT);
         if (
-            $limiteMaximoGrupo === false || $limiteMaximoGrupo < 3 || $limiteMaximoGrupo > count($ids)
-            || count($ids) < $quantidadeGrupos * 3
+            $limiteMaximoGrupo === false || $limiteMaximoGrupo < 1 || $limiteMaximoGrupo > count($ids)
+            || count($ids) < $quantidadeGrupos
             || count($ids) > $quantidadeGrupos * $limiteMaximoGrupo
         ) {
-            $_SESSION['erro_sorteio'] = 'Cada grupo precisa ter pelo menos 3 times e não pode ultrapassar o máximo informado. Confira a quantidade de times e grupos.';
+            $_SESSION['erro_sorteio'] = 'Cada grupo precisa ter pelo menos 1 time e não pode ultrapassar o máximo informado. Confira a quantidade de times e grupos.';
             header('Location: ' . BASE_URL . '/campeonatos/' . $cid . '/sorteio');
             exit;
         }
@@ -264,6 +264,39 @@ class RodadasController extends BaseCampeonatoController
         unset($_SESSION['sorteio_pendente'][$cid]);
         $_SESSION['sorteio_concluido'] = $quantidade;
         header('Location: ' . BASE_URL . '/campeonatos/' . $cid . '/gerenciar#rodadas');
+        exit;
+    }
+
+    public function ajustarChave(string $id): void
+    {
+        $this->exigirLogin();
+        $cid = $this->idValido($id);
+        if (!$cid || !$this->campeonatoDoUsuario($cid)) {
+            http_response_code(404);
+            return;
+        }
+        if (!$this->validarTokenCsrf()) {
+            $this->voltarComErro($cid, 'Sessão expirada. Tente novamente.');
+        }
+        $paresRecebidos = $_POST['pares'] ?? [];
+        $pares = [];
+        if (is_array($paresRecebidos)) {
+            ksort($paresRecebidos);
+            foreach ($paresRecebidos as $par) {
+                if (!is_array($par)) {
+                    continue;
+                }
+                $pares[] = [
+                    'mandante' => $par['mandante'] ?? null,
+                    'visitante' => $par['visitante'] ?? null,
+                ];
+            }
+        }
+        if (!(new RodadasModel())->ajustarChave($cid, (int) $_SESSION['usuario_id'], $pares)) {
+            $this->voltarComErro($cid, 'Não foi possível ajustar a chave. Confira os times e confirme que todas as partidas estão agendadas.');
+        }
+        $_SESSION['sucesso_gerenciamento'] = 'Cruzamentos da chave ajustados.';
+        header('Location: ' . BASE_URL . '/campeonatos/' . $cid . '/gerenciar#chaves');
         exit;
     }
 

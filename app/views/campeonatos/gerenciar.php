@@ -33,6 +33,7 @@
             <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-visao" data-bs-toggle="tab" data-bs-target="#visao" type="button" role="tab" aria-controls="visao" aria-selected="true">Visão geral</button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" id="tab-times" data-bs-toggle="tab" data-bs-target="#times" type="button" role="tab" aria-controls="times" aria-selected="false">Times</button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" id="tab-rodadas" data-bs-toggle="tab" data-bs-target="#rodadas" type="button" role="tab" aria-controls="rodadas" aria-selected="false">Rodadas</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" id="tab-chaves" data-bs-toggle="tab" data-bs-target="#chaves" type="button" role="tab" aria-controls="chaves" aria-selected="false">Chaves</button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" id="tab-configuracoes" data-bs-toggle="tab" data-bs-target="#configuracoes" type="button" role="tab" aria-controls="configuracoes" aria-selected="false">Configurações</button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" id="tab-regulamento" data-bs-toggle="tab" data-bs-target="#regulamento" type="button" role="tab" aria-controls="regulamento" aria-selected="false">Regulamento</button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" id="tab-inscricoes" data-bs-toggle="tab" data-bs-target="#inscricoes" type="button" role="tab" aria-controls="inscricoes" aria-selected="false">Inscrições</button></li>
@@ -74,7 +75,7 @@
             <?php if ($campeao): ?><div class="alert alert-success mt-3 mb-0" role="status"><strong>Campeao: <?= htmlspecialchars($campeao['nome'], ENT_QUOTES, 'UTF-8') ?></strong></div><?php endif; ?>
             <?php foreach ($campeoesGrupos as $grupo => $vencedor): ?><div class="alert alert-success mt-3 mb-0" role="status"><strong>Vencedor do grupo <?= htmlspecialchars($grupo, ENT_QUOTES, 'UTF-8') ?>: <?= htmlspecialchars($vencedor['nome'], ENT_QUOTES, 'UTF-8') ?></strong></div><?php endforeach; ?>
             <?php if ($campeonato['status'] === 'FINALIZADO' && $campeao === null && $campeoesGrupos === [] && $classificacao !== []): ?><div class="alert alert-warning mt-3 mb-0">Empate nos criterios disponiveis; nao ha vencedor unico.</div><?php endif; ?>
-            <div class="table-responsive mt-3"><table class="table table-sm align-middle mb-0"><thead><tr><th>#</th><th>Time</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th><th>Pts</th></tr></thead><tbody><?php $grupoAtual=null; $posicaoGrupo=0; foreach ($classificacao as $linha): if ($linha['grupo'] !== $grupoAtual): $grupoAtual=$linha['grupo']; $posicaoGrupo=0; if ($grupoAtual !== null): ?><tr class="table-light"><th colspan="10">Grupo <?= htmlspecialchars($grupoAtual, ENT_QUOTES, 'UTF-8') ?></th></tr><?php endif; endif; $posicaoGrupo++; ?><tr data-time-id="<?= (int)$linha['id'] ?>"><th><?= $posicaoGrupo ?></th><td><span class="round-team"><?php if (!empty($linha['imagem_url'])): ?><img class="round-team-logo" src="<?= htmlspecialchars($linha['imagem_url'], ENT_QUOTES, 'UTF-8') ?>" alt="" data-hide-on-error><?php endif; ?><?= htmlspecialchars($linha['nome'], ENT_QUOTES, 'UTF-8') ?></span></td><td><?= (int)$linha['jogos'] ?></td><td><?= (int)$linha['vitorias'] ?></td><td><?= (int)$linha['empates'] ?></td><td><?= (int)$linha['derrotas'] ?></td><td><?= (int)$linha['gols_pro'] ?></td><td><?= (int)$linha['gols_contra'] ?></td><td><?= (int)$linha['saldo'] ?></td><td><strong><?= (int)$linha['pontos'] ?></strong></td></tr><?php endforeach; ?></tbody></table></div>
+            <div class="table-responsive mt-3"><table class="table table-sm align-middle mb-0"><thead><tr><th>#</th><th>Time</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th><th>Pts</th></tr></thead><tbody><?php $grupoAtual=null; $posicaoGrupo=0; $classificadosPorGrupo=(int)($campeonato['classificados_por_grupo'] ?? 2); foreach ($classificacao as $linha): if ($linha['grupo'] !== $grupoAtual): $grupoAtual=$linha['grupo']; $posicaoGrupo=0; if ($grupoAtual !== null): ?><tr class="table-light"><th colspan="10">Grupo <?= htmlspecialchars($grupoAtual, ENT_QUOTES, 'UTF-8') ?></th></tr><?php endif; endif; $posicaoGrupo++; $classificado=$grupoAtual!==null && $posicaoGrupo <= $classificadosPorGrupo; ?><tr class="<?= $classificado ? 'table-success' : '' ?>" data-time-id="<?= (int)$linha['id'] ?>"><th><?= $posicaoGrupo ?><?= $classificado ? ' <span class="visually-hidden">Classificado</span>' : '' ?></th><td><span class="round-team"><?php if (!empty($linha['imagem_url'])): ?><img class="round-team-logo" src="<?= htmlspecialchars($linha['imagem_url'], ENT_QUOTES, 'UTF-8') ?>" alt="" data-hide-on-error><?php endif; ?><?= htmlspecialchars($linha['nome'], ENT_QUOTES, 'UTF-8') ?></span></td><td><?= (int)$linha['jogos'] ?></td><td><?= (int)$linha['vitorias'] ?></td><td><?= (int)$linha['empates'] ?></td><td><?= (int)$linha['derrotas'] ?></td><td><?= (int)$linha['gols_pro'] ?></td><td><?= (int)$linha['gols_contra'] ?></td><td><?= (int)$linha['saldo'] ?></td><td><strong><?= (int)$linha['pontos'] ?></strong></td></tr><?php endforeach; ?></tbody></table></div>
         </section><?php endif; ?>
             </div>
             <div class="tab-pane fade" id="times" role="tabpanel" aria-labelledby="tab-times" tabindex="0">
@@ -220,6 +221,12 @@
                                                         <div class="small text-secondary mt-1"><?= (new DateTimeImmutable($partida['data_hora']))->format('d/m/Y H:i') ?></div>
                                                     </div>
                                                     <span id="status-partida-<?= (int)$partida['id'] ?>" class="badge status-badge status--<?= htmlspecialchars($statusPartida[1], ENT_QUOTES, 'UTF-8') ?>" aria-live="polite"><?= htmlspecialchars($statusPartida[0], ENT_QUOTES, 'UTF-8') ?></span>
+                                                    <?php if (!empty($partida['horario_publicado'])): ?>
+                                                        <div class="mt-2 d-flex flex-wrap gap-1">
+                                                            <span class="badge <?= !empty($partida['confirmacao_mandante_em']) ? 'text-bg-success' : 'text-bg-warning' ?>"><?= htmlspecialchars($partida['time_mandante'], ENT_QUOTES, 'UTF-8') ?>: <?= !empty($partida['confirmacao_mandante_em']) ? 'confirmado' : 'pendente' ?></span>
+                                                            <span class="badge <?= !empty($partida['confirmacao_visitante_em']) ? 'text-bg-success' : 'text-bg-warning' ?>"><?= htmlspecialchars($partida['time_visitante'], ENT_QUOTES, 'UTF-8') ?>: <?= !empty($partida['confirmacao_visitante_em']) ? 'confirmado' : 'pendente' ?></span>
+                                                        </div>
+                                                    <?php endif; ?>
                                                 </div>
                                                 <?php if ($partida['status'] === 'AGENDADA'): ?>
                                                     <details class="mb-3">
@@ -235,6 +242,18 @@
                                                             <div class="col-md-5"><label class="form-label small" for="editar-local-<?= (int)$partida['id'] ?>">Local</label><select class="form-select form-select-sm" id="editar-local-<?= (int)$partida['id'] ?>" name="id_local"><option value="">Local a confirmar</option><?php foreach ($locais as $local): ?><option value="<?= (int)$local['id'] ?>" <?= (int)($partida['id_local'] ?? 0) === (int)$local['id'] ? 'selected' : '' ?>><?= htmlspecialchars($local['nome'], ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></div>
                                                             <div class="col-md-2"><button class="btn btn-primary btn-sm w-100" type="submit">Salvar</button></div>
                                                         </form>
+                                                        <form class="row g-2 mt-2" method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/partidas/<?= (int)$partida['id'] ?>/dados">
+                                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                                            <input type="hidden" name="id_local" value="<?= (int)($partida['id_local'] ?? 0) ?>">
+                                                            <div class="col-md-6"><label class="form-label small" for="arbitro-<?= (int)$partida['id'] ?>">Árbitro principal</label><input class="form-control form-control-sm" id="arbitro-<?= (int)$partida['id'] ?>" name="arbitro_principal" maxlength="255" value="<?= htmlspecialchars($partida['arbitro_principal'] ?? '', ENT_QUOTES, 'UTF-8') ?>"></div>
+                                                            <div class="col-md-6"><label class="form-label small" for="auxiliar-<?= (int)$partida['id'] ?>">Árbitro auxiliar / mesário</label><input class="form-control form-control-sm" id="auxiliar-<?= (int)$partida['id'] ?>" name="arbitro_auxiliar" maxlength="255" value="<?= htmlspecialchars($partida['arbitro_auxiliar'] ?? '', ENT_QUOTES, 'UTF-8') ?>"></div>
+                                                            <div class="col-md-12"><label class="form-label small" for="saida-<?= (int)$partida['id'] ?>">Time que começa com a bola</label><select class="form-select form-select-sm" id="saida-<?= (int)$partida['id'] ?>" name="id_time_saida_bola"><option value="">A definir</option><option value="<?= (int)$partida['id_time_mandante'] ?>" <?= (int)($partida['id_time_saida_bola'] ?? 0)===(int)$partida['id_time_mandante']?'selected':'' ?>><?= htmlspecialchars($partida['time_mandante'], ENT_QUOTES, 'UTF-8') ?></option><option value="<?= (int)$partida['id_time_visitante'] ?>" <?= (int)($partida['id_time_saida_bola'] ?? 0)===(int)$partida['id_time_visitante']?'selected':'' ?>><?= htmlspecialchars($partida['time_visitante'], ENT_QUOTES, 'UTF-8') ?></option></select></div>
+                                                            <?php $mandanteAtletas=[];$visitanteAtletas=[]; foreach($times as $timeOpcao){if((int)$timeOpcao['id']===(int)$partida['id_time_mandante'])$mandanteAtletas=$timeOpcao['atletas'];if((int)$timeOpcao['id']===(int)$partida['id_time_visitante'])$visitanteAtletas=$timeOpcao['atletas'];} ?>
+                                                            <div class="col-md-6"><label class="form-label small" for="capitao-mandante-<?= (int)$partida['id'] ?>">Capitão mandante</label><select class="form-select form-select-sm" id="capitao-mandante-<?= (int)$partida['id'] ?>" name="id_capitao_mandante"><option value="">A definir</option><?php foreach($mandanteAtletas as $atletaCapitao):?><option value="<?= (int)$atletaCapitao['id'] ?>" <?= (int)($partida['id_capitao_mandante'] ?? 0)===(int)$atletaCapitao['id']?'selected':'' ?>><?= htmlspecialchars($atletaCapitao['nome'], ENT_QUOTES, 'UTF-8') ?></option><?php endforeach;?></select></div>
+                                                            <div class="col-md-6"><label class="form-label small" for="capitao-visitante-<?= (int)$partida['id'] ?>">Capitão visitante</label><select class="form-select form-select-sm" id="capitao-visitante-<?= (int)$partida['id'] ?>" name="id_capitao_visitante"><option value="">A definir</option><?php foreach($visitanteAtletas as $atletaCapitao):?><option value="<?= (int)$atletaCapitao['id'] ?>" <?= (int)($partida['id_capitao_visitante'] ?? 0)===(int)$atletaCapitao['id']?'selected':'' ?>><?= htmlspecialchars($atletaCapitao['nome'], ENT_QUOTES, 'UTF-8') ?></option><?php endforeach;?></select></div>
+                                                            <div class="col-md-12"><button class="btn btn-sm btn-primary" type="submit">Salvar árbitros e saída de bola</button></div>
+                                                        </form>
+                                                        <form class="mt-2" method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/partidas/<?= (int)$partida['id'] ?>/horario-publicar"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><button class="btn btn-sm <?= !empty($partida['horario_publicado'])?'btn-outline-success':'btn-outline-primary' ?>" type="submit"><?= !empty($partida['horario_publicado'])?'Horário publicado':'Publicar horário' ?></button></form>
                                                     </details>
                                                 <?php endif; ?>
                                                 <?php if ($partida['fase'] === 'MATA_MATA'): ?><div class="mb-3"><label class="form-label small" for="vencedor-desempate-<?= (int)$partida['id'] ?>">Se empatar, escolha quem venceu nos pênaltis</label><select class="form-select form-select-sm" id="vencedor-desempate-<?= (int)$partida['id'] ?>" data-vencedor-desempate><option value="">Selecione se houver empate</option><option value="<?= (int)$partida['id_time_mandante'] ?>"><?= htmlspecialchars($partida['time_mandante'], ENT_QUOTES, 'UTF-8') ?></option><option value="<?= (int)$partida['id_time_visitante'] ?>"><?= htmlspecialchars($partida['time_visitante'], ENT_QUOTES, 'UTF-8') ?></option></select></div><?php endif; ?>
@@ -280,6 +299,9 @@
                             <div class="col-md-6"><label class="form-label" for="data-referencia-campeonato">Data de referência da idade</label><input class="form-control" id="data-referencia-campeonato" name="data_referencia" type="date" value="<?= htmlspecialchars(substr((string)($campeonato['data_referencia'] ?? date('Y-12-31')), 0, 10), ENT_QUOTES, 'UTF-8') ?>" required><div class="form-text">A idade é calculada nessa data.</div></div>
                             <div class="col-md-6"><label class="form-label" for="grupos-campeonato">Quantidade de grupos</label><input class="form-control" id="grupos-campeonato" name="quantidade_grupos" type="number" min="1" max="8" value="<?= (int)($campeonato['quantidade_grupos'] ?? 2) ?>" required></div>
                             <div class="col-md-6"><label class="form-label" for="classificados-campeonato">Equipes classificadas por grupo</label><input class="form-control" id="classificados-campeonato" name="classificados_por_grupo" type="number" min="1" value="<?= (int)($campeonato['classificados_por_grupo'] ?? 2) ?>" required></div>
+                            <div class="col-12"><div class="form-check"><input class="form-check-input" id="disputa-terceiro-lugar" name="disputa_terceiro_lugar" type="checkbox" value="1" <?= !empty($campeonato['disputa_terceiro_lugar']) ? 'checked' : '' ?>><label class="form-check-label" for="disputa-terceiro-lugar">Criar disputa de 3º lugar no mata-mata</label></div></div>
+                            <div class="col-md-6"><label class="form-label" for="duracao-periodo">Duração de cada período (minutos)</label><input class="form-control" id="duracao-periodo" name="duracao_periodo_minutos" type="number" min="1" max="120" value="<?= (int)($campeonato['duracao_periodo_minutos'] ?? 20) ?>" required></div>
+                            <div class="col-md-6"><div class="form-check mt-4"><input class="form-check-input" id="prorrogacao-permitida" name="prorrogacao_permitida" type="checkbox" value="1" <?= !empty($campeonato['prorrogacao_permitida']) ? 'checked' : '' ?>><label class="form-check-label" for="prorrogacao-permitida">Permitir prorrogação</label></div></div>
                             <div class="col-12"><label class="form-label" for="descricao-campeonato">Descrição</label><textarea class="form-control" id="descricao-campeonato" name="descricao" rows="6" maxlength="10000"><?= htmlspecialchars($campeonato['descricao'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea><button class="btn btn-sm btn-outline-secondary mt-2" type="button" data-modelo-descricao-gerenciar>Usar modelo pronto</button></div>
                         </div>
                         <fieldset class="mt-4">
@@ -334,6 +356,59 @@
                     </form>
                 </section>
             </div>
+            <div class="tab-pane fade" id="chaves" role="tabpanel" aria-labelledby="tab-chaves" tabindex="0">
+                <section class="management-card mb-4">
+                    <h2 class="h3">Grupos</h2>
+                    <?php $gruposChaves=[]; foreach ($rodadas as $rodada) { if (($rodada['fase'] ?? '') === 'GRUPOS') $gruposChaves[$rodada['grupo']][]=$rodada; } ksort($gruposChaves); ?>
+                    <?php if ($gruposChaves === []): ?><p class="text-secondary mb-0">Os grupos aparecem depois do sorteio.</p><?php else: ?>
+                        <div class="bracket-groups">
+                            <?php foreach ($gruposChaves as $grupo=>$rodadasGrupo): ?>
+                                <article class="bracket-group-card">
+                                    <h3 class="h5">Grupo <?= htmlspecialchars($grupo, ENT_QUOTES, 'UTF-8') ?></h3>
+                                    <?php $timesGrupo=array_values(array_filter($times, static fn($time)=>($time['grupo'] ?? null)===$grupo)); ?>
+                                    <?php foreach ($timesGrupo as $timeGrupo): ?><div class="bracket-team"><span><?= htmlspecialchars($timeGrupo['nome'], ENT_QUOTES, 'UTF-8') ?></span></div><?php endforeach; ?>
+                                    <?php foreach ($rodadasGrupo as $rodadaGrupo): foreach ($rodadaGrupo['partidas'] as $partidaGrupo): ?>
+                                        <div class="bracket-match"><span><?= htmlspecialchars($partidaGrupo['time_mandante'], ENT_QUOTES, 'UTF-8') ?></span><strong><?= (int)$partidaGrupo['gols_time_mandante'] ?> × <?= (int)$partidaGrupo['gols_time_visitante'] ?></strong><span><?= htmlspecialchars($partidaGrupo['time_visitante'], ENT_QUOTES, 'UTF-8') ?></span></div>
+                                    <?php endforeach; endforeach; ?>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                    <p class="small text-secondary mt-3 mb-0"><span class="legend-dot legend-qualified"></span> Verde = time classificado conforme os critérios configurados.</p>
+                </section>
+                <section class="management-card">
+                    <h2 class="h3">Mata-mata</h2>
+                    <?php $rodadasMata=array_values(array_filter($rodadas, static fn($rodada)=>($rodada['fase'] ?? '')==='MATA_MATA')); ?>
+                    <?php if ($rodadasMata === []): ?><p class="text-secondary mb-0">Gere a primeira fase do mata-mata depois que todos os jogos de grupo forem encerrados.</p><?php else: ?>
+                        <div class="bracket-scroll">
+                            <?php $etapas=[]; foreach ($rodadasMata as $rodadaMata) $etapas[(int)$rodadaMata['etapa']][]=$rodadaMata; ksort($etapas); ?>
+                            <div class="bracket-columns">
+                                <?php foreach ($etapas as $etapa=>$rodadasEtapa): ?>
+                                    <section class="bracket-column">
+                                        <h3 class="h5"><?= (int)array_sum(array_map(static fn($rodada)=>count($rodada['partidas']), $rodadasEtapa)) === 1 ? 'Final' : 'Etapa ' . $etapa ?></h3>
+                                        <?php foreach ($rodadasEtapa as $rodadaEtapa): foreach ($rodadaEtapa['partidas'] as $partidaMata): ?>
+                                            <article class="bracket-match-card">
+                                                <div><span><?= htmlspecialchars($partidaMata['time_mandante'], ENT_QUOTES, 'UTF-8') ?></span><strong><?= (int)$partidaMata['gols_time_mandante'] ?></strong></div>
+                                                <div><span><?= htmlspecialchars($partidaMata['time_visitante'], ENT_QUOTES, 'UTF-8') ?></span><strong><?= (int)$partidaMata['gols_time_visitante'] ?></strong></div>
+                                                <small><?= (new DateTimeImmutable($partidaMata['data_hora']))->format('d/m/Y H:i') ?> · <?= htmlspecialchars(\App\Core\Apresentacao::statusPartida($partidaMata['status'])[0], ENT_QUOTES, 'UTF-8') ?></small>
+                                                <?php if ($etapa === 1 && $partidaMata['status'] === 'AGENDADA'): ?>
+                                                    <form class="mt-2" method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/mata-mata/ajustar">
+                                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                                        <input type="hidden" name="partida" value="<?= (int)$partidaMata['id'] ?>">
+                                                    </form>
+                                                <?php endif; ?>
+                                            </article>
+                                        <?php endforeach; endforeach; ?>
+                                    </section>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <?php $primeiraEtapa=array_values(array_filter($rodadasMata, static fn($rodada)=>(int)$rodada['etapa']===1)); $partidasPrimeira=[]; foreach($primeiraEtapa as $rodadaPrimeira) $partidasPrimeira=array_merge($partidasPrimeira,$rodadaPrimeira['partidas']); if ($partidasPrimeira !== [] && count(array_filter($partidasPrimeira,static fn($partida)=>$partida['status']==='AGENDADA'))===count($partidasPrimeira)): ?>
+                            <details class="mt-3"><summary class="btn btn-outline-primary">Ajustar cruzamentos manualmente</summary><form class="mt-3" method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/mata-mata/ajustar"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><?php foreach ($partidasPrimeira as $indice=>$partidaAjustar): ?><fieldset class="border rounded p-3 mb-2"><legend class="float-none w-auto px-2 fs-6">Confronto <?= $indice+1 ?></legend><div class="row g-2"><div class="col-md-6"><label class="form-label" for="mandante-ajuste-<?= (int)$partidaAjustar['id'] ?>">Mandante</label><select class="form-select" id="mandante-ajuste-<?= (int)$partidaAjustar['id'] ?>" name="pares[<?= $indice ?>][mandante]" required><?php foreach ($times as $timeAjustar): ?><option value="<?= (int)$timeAjustar['id'] ?>" <?= (int)$timeAjustar['id']===(int)$partidaAjustar['id_time_mandante']?'selected':'' ?>><?= htmlspecialchars($timeAjustar['nome'], ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></div><div class="col-md-6"><label class="form-label" for="visitante-ajuste-<?= (int)$partidaAjustar['id'] ?>">Visitante</label><select class="form-select" id="visitante-ajuste-<?= (int)$partidaAjustar['id'] ?>" name="pares[<?= $indice ?>][visitante]" required><?php foreach ($times as $timeAjustar): ?><option value="<?= (int)$timeAjustar['id'] ?>" <?= (int)$timeAjustar['id']===(int)$partidaAjustar['id_time_visitante']?'selected':'' ?>><?= htmlspecialchars($timeAjustar['nome'], ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></div></div></fieldset><?php endforeach; ?><button class="btn btn-primary" type="submit">Salvar cruzamentos</button></form></details>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </section>
+            </div>
             <div class="tab-pane fade" id="inscricoes" role="tabpanel" aria-labelledby="tab-inscricoes" tabindex="0">
                 <section class="management-card mb-4">
                     <h2 class="h3">Link de inscrição</h2>
@@ -364,6 +439,17 @@
         </div>
         <form class="danger-zone mt-4" method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/excluir" data-confirm-name="<?= htmlspecialchars($campeonato['nome'], ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><button class="btn btn-outline-danger" type="submit">Excluir campeonato</button><p class="small text-secondary mb-0">Para confirmar, digite exatamente o nome do campeonato.</p></form>
     </main>
+    <dialog id="confirmar-encerramento" class="border-0 rounded-3 p-0" aria-labelledby="confirmar-encerramento-titulo">
+        <form method="dialog" class="p-4" data-dialog-form>
+            <h2 class="h4" id="confirmar-encerramento-titulo">Encerrar partida</h2>
+            <p>Confira o placar final antes de confirmar.</p>
+            <strong class="d-block fs-4 text-center mb-3" data-placar-final>0 × 0</strong>
+            <div class="d-flex justify-content-end gap-2">
+                <button class="btn btn-outline-secondary" value="cancelar">Voltar</button>
+                <button class="btn btn-danger" value="confirmar">Encerrar partida</button>
+            </div>
+        </form>
+    </dialog>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="<?= BASE_URL ?>/assets/js/app.js"></script>
 </body>

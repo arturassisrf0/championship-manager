@@ -99,10 +99,15 @@ class AcompanhamentoController extends Controller
         $atleta = filter_var($_POST['id_atleta'] ?? null, FILTER_VALIDATE_INT);
         $minuto = filter_var($_POST['minuto'] ?? null, FILTER_VALIDATE_INT);
         $tipo = $_POST['tipo'] ?? '';
+        $time = filter_var($_POST['id_time'] ?? null, FILTER_VALIDATE_INT);
+        if ($atleta === false) {
+            $atleta = null;
+        }
         if (!is_string($csrf) || !hash_equals($_SESSION['csrf_token'], $csrf)
-            || $atleta === false || $minuto === false || $minuto < 0 || $minuto > 200
-            || !in_array($tipo, ['GOL', 'CARTAO_AMARELO', 'CARTAO_VERMELHO'], true)
-            || !$model->registrarEvento((int)$partida['id'], $atleta, $tipo, $minuto)) {
+            || $minuto === false || $minuto < 0 || $minuto > 200
+            || !in_array($tipo, ['GOL', 'CARTAO_AMARELO', 'CARTAO_VERMELHO', 'FALTA'], true)
+            || ($tipo !== 'FALTA' && $atleta === null)
+            || !$model->registrarEvento((int)$partida['id'], $atleta, $tipo, $minuto, $time === false ? null : $time)) {
             $_SESSION['erro_sumula'] = 'Confira o formulário e tente novamente.';
         }
         header('Location: ' . BASE_URL . '/sumula-compartilhada/' . rawurlencode($token));

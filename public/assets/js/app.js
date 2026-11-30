@@ -8,6 +8,7 @@
         initializeChampionshipForm();
         initializeTeamForm();
         initializeInscriptionTeamForm();
+        initializeMatchClock();
         initializeDrawAnimation();
         initializeMatchSheet();
         initializeManagement();
@@ -224,45 +225,6 @@
                 button.closest('[data-atleta-row]').remove();
                 atualizarNumeros();
             }
-
-            function initializeInscriptionTeamForm() {
-                const list = document.getElementById('lista-atletas-inscricao');
-                const button = document.querySelector('[data-adicionar-atleta-inscricao]');
-                initializeCpfMasks();
-                if (!list || !button) return;
-                button.addEventListener('click', function () {
-                    const index = list.querySelectorAll('[data-atleta-row]').length;
-                    const row = document.createElement('div');
-                    row.className = 'border rounded p-3';
-                    row.dataset.atletaRow = '';
-                    row.innerHTML = [
-                        '<div class="row g-3">',
-                        '<div class="col-md-4"><label class="form-label" for="inscricao-atleta-nome-' + index + '">Nome do atleta</label><input class="form-control" id="inscricao-atleta-nome-' + index + '" name="atleta_nome[]" maxlength="255" required></div>',
-                        '<div class="col-6 col-md-2"><label class="form-label" for="inscricao-atleta-numero-' + index + '">Camisa <span class="text-secondary">(opcional)</span></label><input class="form-control" id="inscricao-atleta-numero-' + index + '" name="atleta_numero[]" type="number" min="1" max="99"></div>',
-                        '<div class="col-6 col-md-3"><label class="form-label" for="inscricao-atleta-cpf-' + index + '">CPF</label><input class="form-control" id="inscricao-atleta-cpf-' + index + '" name="atleta_cpf[]" inputmode="numeric" autocomplete="off" maxlength="14" required data-cpf-mask></div>',
-                        '<div class="col-6 col-md-3"><label class="form-label" for="inscricao-atleta-nascimento-' + index + '">Data de nascimento</label><input class="form-control" id="inscricao-atleta-nascimento-' + index + '" name="atleta_data_nascimento[]" type="date" required></div>',
-                        '<div class="col-6 col-md-3"><label class="form-label" for="inscricao-atleta-posicao-' + index + '">Posição</label><select class="form-select" id="inscricao-atleta-posicao-' + index + '" name="atleta_posicao[]" required><option value="">Selecione</option><option>Goleiro</option><option>Fixo</option><option>Ala</option><option>Pivô</option></select></div>',
-                        '</div>'
-                    ].join('');
-                    list.append(row);
-                    initializeCpfMasks();
-                });
-            }
-
-            function initializeCpfMasks() {
-                document.querySelectorAll('[data-cpf-mask]').forEach(function (input) {
-                    if (input.dataset.maskInitialized) return;
-                    input.dataset.maskInitialized = 'true';
-                    input.addEventListener('input', function () {
-                        const digits = input.value.replace(/\D/g, '').slice(0, 11);
-                        let masked = digits;
-                        if (digits.length > 9) masked = digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2}).*/, '$1.$2.$3-$4');
-                        else if (digits.length > 6) masked = digits.replace(/(\d{3})(\d{3})(\d{3}).*/, '$1.$2.$3');
-                        else if (digits.length > 3) masked = digits.replace(/(\d{3})(\d{3}).*/, '$1.$2');
-                        input.value = masked;
-                    });
-                });
-            }
         });
 
         function atualizarNumeros() {
@@ -270,6 +232,61 @@
                 row.querySelector('[data-numero-atleta]').textContent = index + 1;
             });
         }
+    }
+
+    function initializeInscriptionTeamForm() {
+        const list = document.getElementById('lista-atletas-inscricao');
+        const button = document.querySelector('[data-adicionar-atleta-inscricao]');
+        initializeCpfMasks();
+        if (!list || !button) return;
+        button.addEventListener('click', function () {
+            const index = list.querySelectorAll('[data-atleta-row]').length;
+            const row = document.createElement('div');
+            row.className = 'border rounded p-3';
+            row.dataset.atletaRow = '';
+            row.innerHTML = [
+                '<div class="row g-3">',
+                '<div class="col-md-4"><label class="form-label" for="inscricao-atleta-nome-' + index + '">Nome do atleta</label><input class="form-control" id="inscricao-atleta-nome-' + index + '" name="atleta_nome[]" maxlength="255" required></div>',
+                '<div class="col-6 col-md-2"><label class="form-label" for="inscricao-atleta-numero-' + index + '">Camisa <span class="text-secondary">(opcional)</span></label><input class="form-control" id="inscricao-atleta-numero-' + index + '" name="atleta_numero[]" type="number" min="1" max="99"></div>',
+                '<div class="col-6 col-md-3"><label class="form-label" for="inscricao-atleta-cpf-' + index + '">CPF</label><input class="form-control" id="inscricao-atleta-cpf-' + index + '" name="atleta_cpf[]" inputmode="numeric" autocomplete="off" maxlength="14" required data-cpf-mask></div>',
+                '<div class="col-6 col-md-3"><label class="form-label" for="inscricao-atleta-nascimento-' + index + '">Data de nascimento</label><input class="form-control" id="inscricao-atleta-nascimento-' + index + '" name="atleta_data_nascimento[]" type="date" required></div>',
+                '<div class="col-6 col-md-3"><label class="form-label" for="inscricao-atleta-posicao-' + index + '">Posição</label><select class="form-select" id="inscricao-atleta-posicao-' + index + '" name="atleta_posicao[]" required><option value="">Selecione</option><option>Goleiro</option><option>Fixo</option><option>Ala</option><option>Pivô</option></select></div>',
+                '</div>'
+            ].join('');
+            list.append(row);
+            initializeCpfMasks();
+        });
+    }
+
+    function initializeCpfMasks() {
+        document.querySelectorAll('[data-cpf-mask]').forEach(function (input) {
+            if (input.dataset.maskInitialized) return;
+            input.dataset.maskInitialized = 'true';
+            input.addEventListener('input', function () {
+                const digits = input.value.replace(/\D/g, '').slice(0, 11);
+                let masked = digits;
+                if (digits.length > 9) masked = digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2}).*/, '$1.$2.$3-$4');
+                else if (digits.length > 6) masked = digits.replace(/(\d{3})(\d{3})(\d{3}).*/, '$1.$2.$3');
+                else if (digits.length > 3) masked = digits.replace(/(\d{3})(\d{3}).*/, '$1.$2');
+                input.value = masked;
+            });
+        });
+    }
+
+    function initializeMatchClock() {
+        document.querySelectorAll('[data-cronometro-segundos],[data-cronometro-tv]').forEach(function (element) {
+            const attribute = element.hasAttribute('data-cronometro-segundos')
+                ? 'data-cronometro-segundos'
+                : 'data-cronometro-tv';
+            let seconds = Number(element.getAttribute(attribute) || 0);
+            const running = element.dataset.cronometroStatus === 'RODANDO';
+            window.setInterval(function () {
+                const minutes = Math.floor(seconds / 60);
+                const remainder = seconds % 60;
+                element.textContent = String(minutes).padStart(2, '0') + ':' + String(remainder).padStart(2, '0');
+                if (running) seconds++;
+            }, 1000);
+        });
     }
 
     function initializeDrawAnimation() {
@@ -328,12 +345,30 @@
             form.addEventListener('submit', async function (event) {
                 event.preventDefault();
                 const action = form.querySelector('[name="acao"]').value;
-                if (action === 'ENCERRAR' && !window.confirm('Encerrar esta partida?')) return;
-
                 const button = form.querySelector('button');
                 const match = form.closest('.round-match');
-                const winner = match.querySelector('[data-vencedor-desempate]');
-                const score = match.querySelector('.scoreline');
+                const winner = match ? match.querySelector('[data-vencedor-desempate]') : null;
+                const score = match ? match.querySelector('.scoreline') : null;
+                if (action === 'ENCERRAR') {
+                    const dialog = document.getElementById('confirmar-encerramento');
+                    if (dialog) {
+                        const placar = match && match.querySelector('.scoreline');
+                        const placarTexto = placar ? placar.textContent.trim().replace(' x ', ' × ') : '0 × 0';
+                        const final = dialog.querySelector('[data-placar-final]');
+                        if (final) final.textContent = placarTexto;
+                        dialog.returnValue = '';
+                        dialog.showModal();
+                        const confirmado = await new Promise(function (resolve) {
+                            dialog.addEventListener('close', function () {
+                                resolve(dialog.returnValue === 'confirmar');
+                            }, { once: true });
+                        });
+                        if (!confirmado) return;
+                    } else if (!window.confirm('Encerrar esta partida?')) {
+                        return;
+                    }
+                }
+
                 const currentScore = score ? score.textContent.trim().split(' x ').map(Number) : [];
                 if (action === 'ENCERRAR' && winner && currentScore[0] === currentScore[1] && !winner.value) {
                     window.alert('Escolha quem venceu nos penaltis para encerrar o mata-mata.');

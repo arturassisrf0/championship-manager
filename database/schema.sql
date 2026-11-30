@@ -38,6 +38,9 @@ CREATE TABLE tb_campeonatos (
     token_inscricao_hash CHAR(64) UNIQUE,
     inscricao_limite TIMESTAMP,
     valor_inscricao NUMERIC(10,2) NOT NULL DEFAULT 0,
+    disputa_terceiro_lugar BOOLEAN NOT NULL DEFAULT FALSE,
+    duracao_periodo_minutos SMALLINT NOT NULL DEFAULT 20,
+    prorrogacao_permitida BOOLEAN NOT NULL DEFAULT FALSE,
     categoria VARCHAR(50) NOT NULL DEFAULT 'Livre',
     data_referencia DATE,
     criterios_desempate JSONB NOT NULL DEFAULT '["PONTOS","VITORIAS","CONFRONTO_DIRETO","SALDO_GOLOS","GOLS_PRO","SORTEIO"]'::jsonb,
@@ -64,7 +67,10 @@ CREATE TABLE tb_campeonatos (
         CHECK (classificados_por_grupo >= 1),
 
     CONSTRAINT chk_campeonato_datas
-        CHECK (data_fim IS NULL OR data_fim >= data_inicio)
+        CHECK (data_fim IS NULL OR data_fim >= data_inicio),
+
+    CONSTRAINT chk_campeonato_duracao_periodo
+        CHECK (duracao_periodo_minutos BETWEEN 1 AND 120)
 );
 
 
@@ -181,7 +187,7 @@ CREATE TABLE tb_atletas (
 CREATE TABLE tb_time_atletas (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     id_time INTEGER NOT NULL,
-    id_atleta INTEGER NOT NULL,
+    id_atleta INTEGER,
     numero INTEGER,
     posicao VARCHAR(45) NOT NULL,
 
@@ -217,6 +223,7 @@ CREATE TABLE tb_rodadas (
     fase VARCHAR(20) NOT NULL DEFAULT 'PONTOS_CORRIDOS',
     etapa SMALLINT NOT NULL DEFAULT 1,
     grupo VARCHAR(10),
+    tipo VARCHAR(20) NOT NULL DEFAULT 'CHAVE',
 
     CONSTRAINT fk_rodada_campeonato
         FOREIGN KEY (id_campeonato)
@@ -230,7 +237,10 @@ CREATE TABLE tb_rodadas (
         CHECK (numero > 0),
 
     CONSTRAINT chk_fase_rodada
-        CHECK (fase IN ('PONTOS_CORRIDOS', 'GRUPOS', 'MATA_MATA'))
+        CHECK (fase IN ('PONTOS_CORRIDOS', 'GRUPOS', 'MATA_MATA')),
+
+    CONSTRAINT chk_tipo_rodada_mata
+        CHECK (tipo IN ('CHAVE','FINAL','TERCEIRO_LUGAR'))
 );
 
 
@@ -250,6 +260,20 @@ CREATE TABLE tb_partidas (
     token_sumula_hash CHAR(64) UNIQUE,
     id_time_vencedor INTEGER,
     id_local INTEGER,
+    arbitro_principal VARCHAR(255),
+    arbitro_auxiliar VARCHAR(255),
+    id_capitao_mandante INTEGER,
+    id_capitao_visitante INTEGER,
+    id_time_saida_bola INTEGER,
+    horario_publicado BOOLEAN NOT NULL DEFAULT FALSE,
+    confirmacao_mandante_em TIMESTAMP,
+    confirmacao_visitante_em TIMESTAMP,
+    confirmacao_mandante_usuario INTEGER,
+    confirmacao_visitante_usuario INTEGER,
+    cronometro_periodo SMALLINT NOT NULL DEFAULT 1,
+    cronometro_status VARCHAR(20) NOT NULL DEFAULT 'PARADO',
+    cronometro_inicio TIMESTAMP,
+    cronometro_acumulado INTEGER NOT NULL DEFAULT 0,
 
     CONSTRAINT fk_partida_rodada
         FOREIGN KEY (id_rodada)
@@ -298,6 +322,8 @@ CREATE TABLE tb_eventos_partida (
     id_partida INTEGER NOT NULL,
     tipo VARCHAR(30) NOT NULL,
     minuto INTEGER NOT NULL,
+    periodo SMALLINT NOT NULL DEFAULT 1,
+    id_time INTEGER,
 
     CONSTRAINT fk_evento_atleta
         FOREIGN KEY (id_atleta)
@@ -307,10 +333,32 @@ CREATE TABLE tb_eventos_partida (
         FOREIGN KEY (id_partida)
         REFERENCES tb_partidas(id)
         ON DELETE CASCADE,
+    CONSTRAINT fk_evento_time
+        FOREIGN KEY (id_time)
+        REFERENCES tb_times(id)
+        ON DELETE SET NULL,
 
     CONSTRAINT chk_evento_tipo
-        CHECK (tipo IN ('GOL', 'CARTAO_AMARELO', 'CARTAO_VERMELHO')),
+        CHECK (tipo IN ('GOL', 'CARTAO_AMARELO', 'CARTAO_VERMELHO', 'FALTA')),
 
     CONSTRAINT chk_evento_minuto
         CHECK (minuto >= 0)
+);
+
+CREATE TABLE tb_confirmacoes_horario (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_partida INTEGER NOT NULL,
+    id_responsavel INTEGER NOT NULL,
+    id_time INTEGER NOT NULL,
+    confirmado_em TIMESTAMP NOT NULL DEFAULT NOW(),
+    data_hora_partida TIMESTAMP NOT NULL,
+
+    CONSTRAINT fk_confirmacao_partida
+        FOREIGN KEY (id_partida) REFERENCES tb_partidas(id) ON DELETE CASCADE,
+    CONSTRAINT fk_confirmacao_responsavel
+        FOREIGN KEY (id_responsavel) REFERENCES tb_usuarios(id) ON DELETE CASCADE,
+    CONSTRAINT fk_confirmacao_time
+        FOREIGN KEY (id_time) REFERENCES tb_times(id) ON DELETE CASCADE,
+    CONSTRAINT uq_confirmacao_partida_responsavel
+        UNIQUE (id_partida, id_responsavel)
 );

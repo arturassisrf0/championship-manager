@@ -189,6 +189,20 @@ Atletas podem ficar sem número de camisa. Quando informado, o número deve esta
 
 Data de nascimento é obrigatória junto do CPF. A idade é calculada pela data de referência do campeonato. Categorias SUB mostram aviso quando o atleta está fora da faixa; o organizador pode registrar uma justificativa e aprovar a exceção.
 
+### Fase 5 — grupos e chaves
+
+Em bancos existentes, aplique `database/migration-fase5-chaves.sql`.
+
+Os sorteios de grupos distribuem os times conforme a quantidade configurada e mostram uma prévia antes da confirmação. As tabelas aplicam a ordem dos critérios de desempate e destacam em verde os classificados.
+
+A aba **Chaves** mostra grupos e mata-mata em formato responsivo. O organizador pode ajustar os cruzamentos da primeira fase enquanto as partidas estão agendadas. Também pode habilitar disputa de 3º lugar nas configurações.
+
+### Fase 6 — partida e súmula
+
+Em bancos existentes, aplique `database/migration-fase6-partidas.sql`. A partida pode registrar local, árbitros, capitães e saída de bola. O organizador publica o horário e as equipes confirmam a ciência no painel.
+
+A súmula inclui cronômetro persistido no servidor, períodos, faltas acumulativas e eventos por time. O telão usa o mesmo cronômetro calculado pelos timestamps. A duração padrão é de 20 minutos por período.
+
 ### Fase 3 — inscrição de equipes
 
 Em bancos existentes, aplique `database/migration-fase3-inscricoes.sql`.
