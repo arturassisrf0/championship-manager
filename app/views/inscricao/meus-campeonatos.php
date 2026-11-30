@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Meus campeonatos | 1-2 Campeonatos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/home.css">
+</head>
+<body class="bg-home">
+    <?php require dirname(__DIR__) . '/layouts/navbar.php'; ?>
+    <main class="container py-4 py-lg-5">
+        <h1>Meus campeonatos inscritos</h1>
+        <?php if ($confirmadas === []): ?><div class="alert alert-info">Nenhum campeonato confirmado ainda. Complete sua inscrição e aguarde a resposta do organizador.</div><?php endif; ?>
+        <div class="row g-3">
+            <?php foreach ($confirmadas as $inscricao): ?>
+                <div class="col-md-6"><article class="painel h-100"><h2 class="h4"><?= htmlspecialchars($inscricao['nome_campeonato'], ENT_QUOTES, 'UTF-8') ?></h2><p class="mb-1">Time: <?= htmlspecialchars($inscricao['nome_time'], ENT_QUOTES, 'UTF-8') ?></p><span class="badge text-bg-success">Inscrição confirmada</span></article></div>
+            <?php endforeach; ?>
+        </div>
+        <section class="mt-5">
+            <h2 class="h3">Status das minhas inscrições</h2>
+            <?php if ($todas === []): ?><p class="text-secondary">Você ainda não iniciou nenhuma inscrição.</p><?php endif; ?>
+            <?php foreach ($todas as $inscricao): ?>
+                <article class="painel mb-3"><div class="d-flex flex-wrap justify-content-between gap-2"><div><strong><?= htmlspecialchars($inscricao['nome_campeonato'], ENT_QUOTES, 'UTF-8') ?></strong><div><?= htmlspecialchars($inscricao['nome_time'] ?: 'Time ainda não informado', ENT_QUOTES, 'UTF-8') ?></div></div><span class="badge text-bg-light"><?= htmlspecialchars(\App\Domain\StatusInscricao::etiqueta($inscricao['status']), ENT_QUOTES, 'UTF-8') ?></span></div><?php if ($inscricao['motivo_recusa']): ?><p class="text-danger mt-2 mb-0"><strong>Motivo:</strong> <?= htmlspecialchars($inscricao['motivo_recusa'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?></article>
+            <?php endforeach; ?>
+        </section>
+    </main>
+</body>
+</html>

@@ -91,4 +91,25 @@ class Mailer
 
         return $this->send($to, $subject, $body);
     }
+
+    public function sendStatusInscricao(string $to, string $campeonato, string $status, string $motivo = ''): bool
+    {
+        $confirmada = $status === 'CONFIRMADA';
+        $subject = $confirmada
+            ? 'Inscrição confirmada - ' . $campeonato
+            : 'Inscrição recusada - ' . $campeonato;
+        $titulo = $confirmada ? 'Sua inscrição foi confirmada' : 'Sua inscrição foi recusada';
+        $conteudo = $confirmada
+            ? '<p>Seu time já aparece no campeonato e poderá participar do sorteio.</p>'
+            : '<p>O organizador não confirmou a inscrição.</p>';
+        if (!$confirmada && $motivo !== '') {
+            $conteudo .= '<p><strong>Motivo:</strong> ' . htmlspecialchars($motivo, ENT_QUOTES, 'UTF-8') . '</p>';
+        }
+        $body = '<div style="font-family:Arial,sans-serif;max-width:480px">'
+            . '<h2>' . $titulo . '</h2>'
+            . '<p>Campeonato: <strong>' . htmlspecialchars($campeonato, ENT_QUOTES, 'UTF-8') . '</strong></p>'
+            . $conteudo
+            . '</div>';
+        return $this->send($to, $subject, $body);
+    }
 }

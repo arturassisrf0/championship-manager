@@ -11,6 +11,10 @@ class HomeController extends Controller
     public function index(): void
     {
         $this->exigirLogin();
+        if (($_SESSION['usuario_perfil'] ?? '') === 'EQUIPE') {
+            header('Location: ' . BASE_URL . '/meus-campeonatos');
+            exit;
+        }
 
         $filtroUrl = $_GET['status'] ?? null;
         $lerFiltro = match ($filtroUrl) {
