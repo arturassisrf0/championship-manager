@@ -5,7 +5,7 @@ require __DIR__ . '/../app/Core/Mailer.php';
 
 use App\Core\Router;
 
-$router = new Router();
+$router = new Router($pdo);
 require __DIR__ . '/../app/routes.php';
 
 $script = $_SERVER['SCRIPT_NAME'];

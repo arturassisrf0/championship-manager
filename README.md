@@ -157,3 +157,42 @@ O link de visitantes abre a pagina publica e o modo telao, ambos com classificac
 ### Atualizacao do banco
 
 Em bancos existentes, aplique `database/migration-formato-turnos.sql` e depois `database/migration-formatos-competicao.sql` no PostgreSQL. A segunda migracao adiciona a configuracao de grupos, a fase/etapa nas rodadas, a atribuicao de grupo aos times e o vencedor de desempate. Instalacoes novas recebem tudo por `database/schema.sql`.
+
+### Fase 1 — campeonato
+
+Em bancos existentes, aplique também `database/migration-fase1-campeonato.sql`. Instalações novas recebem essas estruturas por `database/schema.sql`.
+
+Na aba **Configurações**, o organizador define categoria/SUB, data de referência da idade, quantidade de grupos, classificados por grupo, descrição e critérios de desempate. Os locais podem ser cadastrados na mesma aba e escolhidos ao agendar ou editar uma partida.
+
+Na aba **Regulamento**, o organizador envia ou substitui um PDF de até 10 MB. O arquivo fica fora da pasta pública e é servido por uma rota autorizada.
+
+### Testes
+
+Instale as dependências e execute:
+
+```bash
+composer install
+vendor/bin/phpunit
+```
+
+### Fase 2 — contas e cadastro
+
+Em bancos existentes, aplique `database/migration-perfil-usuario.sql`. Contas atuais permanecem como `ORGANIZADOR`; novos cadastros podem escolher `ORGANIZADOR` ou `EQUIPE`.
+
+Os formulários de cadastro e redefinição de senha compartilham os controles acessíveis de mostrar/ocultar senha em `public/assets/js/senha.js`.
+
+### Fase 4 — atletas
+
+Em bancos existentes, aplique `database/migration-fase4-atletas.sql`.
+
+Atletas podem ficar sem número de camisa. Quando informado, o número deve estar entre 1 e 99 e ser único no time. CPF usa validação local dos dígitos verificadores, é armazenado somente com 11 dígitos e aparece mascarado nas telas.
+
+Data de nascimento é obrigatória junto do CPF. A idade é calculada pela data de referência do campeonato. Categorias SUB mostram aviso quando o atleta está fora da faixa; o organizador pode registrar uma justificativa e aprovar a exceção.
+
+### Fase 3 — inscrição de equipes
+
+Em bancos existentes, aplique `database/migration-fase3-inscricoes.sql`.
+
+O organizador gera o link de inscrição na aba **Inscrições** do gerenciamento. O link pode ter data limite e valor de inscrição. Equipes autenticadas preenchem time, escudo, atletas e consentimento LGPD. Pagamentos acima de zero exigem comprovante em JPG, PNG ou PDF.
+
+A confirmação pelo organizador cria o time e os atletas no campeonato. Inscrições recusadas mostram o motivo ao responsável. Somente inscrições confirmadas aparecem como campeonatos inscritos da equipe.
