@@ -4,26 +4,26 @@ namespace App\Controllers;
 use App\Core\Controller;
 use App\Models\User;
 use App\Core\Mailer;
+use App\Domain\PerfilUsuario;
 
 class AuthController extends Controller
 {
     public function showLogin(): void
     {
-        session_start();
+        $this->iniciarSessao();
+        $this->garantirTokenCsrf();
         $erro = $_SESSION['erro_login'] ?? null;
         $sucesso = $_SESSION['sucesso_registro'] ?? null;
         unset($_SESSION['erro_login']);
         unset($_SESSION['sucesso_registro']);
 
-        $this->view('auth/login', ['erro' => $erro, 'sucesso' => $sucesso]);
+        $this->view('auth/login', ['erro' => $erro, 'sucesso' => $sucesso, 'csrfToken' => $_SESSION['csrf_token']]);
     }
 
     public function showRegister(): void
     {
-        session_start();
-        $erro = $_SESSION['erro_registro'] ?? null;
-        unset($_SESSION['erro_registro']);
-        $this->view('auth/register', ['erro' => $erro]);
+        $this->iniciarSessao();
+        $this->renderRegister();
     }
 
     public function buscarPorId(string $id): void
@@ -46,46 +46,65 @@ class AuthController extends Controller
 
     public function register(): void
     {
-        session_start();
+        $this->iniciarSessao();
 
-        $nome = trim($_POST['nome'] ?? '');
-        $email = trim($_POST['email'] ?? '');
-        $senha = $_POST['senha'] ?? '';
+        $nome = is_string($_POST['nome'] ?? null) ? trim($_POST['nome']) : '';
+        $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+        $senha = is_string($_POST['senha'] ?? null) ? $_POST['senha'] : '';
+        $perfil = is_string($_POST['perfil'] ?? null) ? $_POST['perfil'] : '';
+        $erros = [];
 
-        if (
-            $nome === '' || strlen($nome) > 255 || !filter_var($email, FILTER_VALIDATE_EMAIL)
-            || strlen($email) > 255 || strlen($senha) < 8
-        ) {
-            $_SESSION['erro_registro'] = 'Informe um nome e e-mail válidos e uma senha com pelo menos 8 caracteres.';
-            header('Location: ' . BASE_URL . '/register');
-            exit;
+        if (!$this->validarTokenCsrf()) {
+            $erros['csrf'] = 'A sessão expirou. Confira os dados e tente novamente.';
+        }
+        if ($nome === '' || mb_strlen($nome, 'UTF-8') > 255) {
+            $erros['nome'] = 'Informe seu nome, com no máximo 255 caracteres.';
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) {
+            $erros['email'] = 'Informe um e-mail válido, com no máximo 255 caracteres.';
+        }
+        if (strlen($senha) < 8) {
+            $erros['senha'] = 'A senha precisa ter pelo menos 8 caracteres.';
+        }
+        if (!PerfilUsuario::valida($perfil)) {
+            $erros['perfil'] = 'Escolha se deseja organizar campeonatos ou inscrever uma equipe.';
+        }
+        if ($erros !== []) {
+            $this->renderRegisterComErro($nome, $email, $perfil, $erros);
+            return;
         }
 
-        $resultado = (new User())->RegistrarUsuario($nome, $email, $senha);
+        $resultado = (new User())->RegistrarUsuario($nome, $email, $senha, $perfil);
 
         if ($resultado === 'email_existente') {
-            $_SESSION['erro_registro'] = 'Já existe uma conta cadastrada com esse e-mail.';
-            header('Location: ' . BASE_URL . '/register');
-            exit;
+            $this->renderRegisterComErro($nome, $email, $perfil, ['email' => 'Já existe uma conta cadastrada com esse e-mail.']);
+            return;
         }
 
         if (!$resultado) {
-            $_SESSION['erro_registro'] = 'Não foi possível criar sua conta. Tente novamente.';
-            header('Location: ' . BASE_URL . '/register');
-            exit;
+            $this->renderRegisterComErro($nome, $email, $perfil, ['geral' => 'Não foi possível criar sua conta. Tente novamente.']);
+            return;
         }
 
         $_SESSION['sucesso_registro'] = 'Conta criada com sucesso. Faça login para continuar.';
+        if (!empty($_SESSION['redir_inscricao']) && $perfil === PerfilUsuario::EQUIPE) {
+            $_SESSION['sucesso_registro'] = 'Conta criada. Faça login para continuar a inscrição.';
+        }
         header('Location: ' . BASE_URL . '/login');
         exit;
     }
 
     public function login(): void
     {
-        session_start();
+        $this->iniciarSessao();
+        if (!$this->validarTokenCsrf()) {
+            $_SESSION['erro_login'] = 'A sessão expirou. Tente novamente.';
+            header('Location: ' . BASE_URL . '/login');
+            exit;
+        }
 
-        $email = trim($_POST['email'] ?? '');
-        $senha = $_POST['senha'] ?? '';
+        $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+        $senha = is_string($_POST['senha'] ?? null) ? $_POST['senha'] : '';
 
         $usuario = (new User())->BuscarPorEmail($email);
 
@@ -98,26 +117,39 @@ class AuthController extends Controller
         session_regenerate_id(true);
         $_SESSION['usuario_id'] = $usuario['id'];
         $_SESSION['usuario_nome'] = $usuario['nome'];
+        $_SESSION['usuario_perfil'] = $usuario['perfil'] ?? PerfilUsuario::ORGANIZADOR;
         $_SESSION['autenticado'] = true;
 
+        if (!empty($_SESSION['redir_inscricao'])) {
+            $destino = $_SESSION['redir_inscricao'];
+            unset($_SESSION['redir_inscricao']);
+            header('Location: ' . BASE_URL . $destino);
+            exit;
+        }
         header('Location: ' . BASE_URL . '/home');
         exit;
     }
 
     public function forgotForm(): void
     {
-        session_start();
+        $this->iniciarSessao();
+        $this->garantirTokenCsrf();
         $erro = $_SESSION['erro_forgot'] ?? null;
         $sucesso = $_SESSION['sucesso_forgot'] ?? null;
         unset($_SESSION['erro_forgot'], $_SESSION['sucesso_forgot']);
 
-        $this->view('auth/forgot', ['erro' => $erro, 'sucesso' => $sucesso]);
+        $this->view('auth/forgot', ['erro' => $erro, 'sucesso' => $sucesso, 'csrfToken' => $_SESSION['csrf_token']]);
     }
 
     public function forgotSend(): void
     {
-        session_start();
-        $email = trim($_POST['email'] ?? '');
+        $this->iniciarSessao();
+        if (!$this->validarTokenCsrf()) {
+            $_SESSION['erro_forgot'] = 'A sessão expirou. Tente novamente.';
+            header('Location: ' . BASE_URL . '/esqueci-senha');
+            exit;
+        }
+        $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $_SESSION['erro_forgot'] = 'Informe um e-mail válido.';
@@ -134,8 +166,6 @@ class AuthController extends Controller
                 (new Mailer())->sendPasswordReset($email, $link);
             }
         }
-
-        // Mensagem igual, exista o e-mail ou não
         $_SESSION['sucesso_forgot'] = 'Se o e-mail estiver cadastrado, enviamos um link de redefinição. (verifique a caixa de Spam)';
         header('Location: ' . BASE_URL . '/esqueci-senha');
         exit;
@@ -143,8 +173,9 @@ class AuthController extends Controller
 
     public function resetForm(): void
     {
-        session_start();
-        $token = $_GET['token'] ?? '';
+        $this->iniciarSessao();
+        $this->garantirTokenCsrf();
+        $token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
 
         if (!(new User())->BuscarResetValido($token)) {
             $_SESSION['erro_login'] = 'Link inválido ou expirado.';
@@ -155,15 +186,15 @@ class AuthController extends Controller
         $erro = $_SESSION['erro_reset'] ?? null;
         unset($_SESSION['erro_reset']);
 
-        $this->view('auth/reset', ['token' => $token, 'erro' => $erro]);
+        $this->view('auth/reset', ['token' => $token, 'erro' => $erro, 'csrfToken' => $_SESSION['csrf_token'], 'erros' => []]);
     }
 
     public function resetSave(): void
     {
-        session_start();
-        $token = $_POST['token'] ?? '';
-        $password = $_POST['password'] ?? '';
-        $confirm = $_POST['password_confirm'] ?? '';
+        $this->iniciarSessao();
+        $token = is_string($_POST['token'] ?? null) ? $_POST['token'] : '';
+        $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+        $confirm = is_string($_POST['password_confirm'] ?? null) ? $_POST['password_confirm'] : '';
 
         $userModel = new User();
         $reset = $userModel->BuscarResetValido($token);
@@ -174,13 +205,24 @@ class AuthController extends Controller
             exit;
         }
 
-        if (strlen($password) < 8 || $password !== $confirm) {
-            $_SESSION['erro_reset'] = 'A senha precisa ter 8+ caracteres e as duas devem ser iguais.';
-            header('Location: ' . BASE_URL . '/redefinir-senha?token=' . urlencode($token));
-            exit;
+        $erros = [];
+        if (!$this->validarTokenCsrf()) {
+            $erros['password'] = 'A sessão expirou. Confira os dados e tente novamente.';
+        } elseif (strlen($password) < 8) {
+            $erros['password'] = 'A senha precisa ter pelo menos 8 caracteres.';
+        }
+        if ($password !== $confirm) {
+            $erros['password_confirm'] = 'As senhas precisam ser iguais.';
+        }
+        if ($erros !== []) {
+            $this->renderResetComErro($token, $erros);
+            return;
         }
 
-        $userModel->AtualizarSenha($reset['email'], $password);
+        if (!$userModel->AtualizarSenha($reset['email'], $password)) {
+            $this->renderResetComErro($token, ['password' => 'Não foi possível atualizar a senha. Tente novamente.']);
+            return;
+        }
         $_SESSION['sucesso_registro'] = 'Senha alterada! Faça login.';
         header('Location: ' . BASE_URL . '/login');
         exit;
@@ -194,7 +236,12 @@ class AuthController extends Controller
 
     public function logout(): void
     {
-        session_start();
+        $this->iniciarSessao();
+        if (!$this->validarTokenCsrf()) {
+            http_response_code(403);
+            echo 'Sessão expirada. Entre novamente e tente sair.';
+            return;
+        }
         $_SESSION = [];
 
         if (ini_get('session.use_cookies')) {
@@ -205,6 +252,61 @@ class AuthController extends Controller
         session_destroy();
         header('Location: ' . BASE_URL . '/login');
         exit;
+    }
+
+    private function iniciarSessao(): void
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+    }
+
+    private function garantirTokenCsrf(): void
+    {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+    }
+
+    private function validarTokenCsrf(): bool
+    {
+        $this->garantirTokenCsrf();
+        $token = $_POST['csrf_token'] ?? '';
+        return is_string($token) && hash_equals($_SESSION['csrf_token'], $token);
+    }
+
+    private function renderRegister(): void
+    {
+        $this->garantirTokenCsrf();
+        $dados = $_SESSION['dados_registro'] ?? [];
+        $erros = $_SESSION['erros_registro'] ?? [];
+        $erro = $_SESSION['erro_registro'] ?? ($erros['csrf'] ?? null);
+        unset($_SESSION['erro_registro'], $_SESSION['dados_registro'], $_SESSION['erros_registro']);
+        $this->view('auth/register', [
+            'erro' => $erro,
+            'dados' => $dados,
+            'erros' => $erros,
+            'csrfToken' => $_SESSION['csrf_token'],
+        ]);
+    }
+
+    private function renderRegisterComErro(string $nome, string $email, string $perfil, array $erros): void
+    {
+        $_SESSION['dados_registro'] = ['nome' => $nome, 'email' => $email, 'perfil' => $perfil];
+        $_SESSION['erros_registro'] = $erros;
+        $_SESSION['erro_registro'] = $erros['geral'] ?? null;
+        $this->renderRegister();
+    }
+
+    private function renderResetComErro(string $token, array $erros): void
+    {
+        $this->garantirTokenCsrf();
+        $this->view('auth/reset', [
+            'token' => $token,
+            'erro' => null,
+            'erros' => $erros,
+            'csrfToken' => $_SESSION['csrf_token'],
+        ]);
     }
 }
 

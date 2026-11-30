@@ -34,6 +34,7 @@
                         <p class="alert alert-danger" role="alert"><?= htmlspecialchars($erro, ENT_QUOTES, 'UTF-8') ?></p>
                     <?php endif; ?>
                     <form action="<?= BASE_URL ?>/esqueci-senha" method="post">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                         <div class="mb-4">
                             <label class="form-label" for="email">E-mail</label>
                             <div class="field">

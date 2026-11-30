@@ -40,7 +40,7 @@ class User
         }
     }
 
-    public function RegistrarUsuario(string $nome, string $email, string $senha): bool|string
+    public function RegistrarUsuario(string $nome, string $email, string $senha, string $perfil = 'ORGANIZADOR'): bool|string
     {
         global $pdo;
 
@@ -53,12 +53,13 @@ class User
             }
 
             $stmt = $pdo->prepare(
-                'INSERT INTO tb_usuarios (nome, email, senha) VALUES (:nome, :email, :senha)'
+                'INSERT INTO tb_usuarios (nome, email, senha, perfil) VALUES (:nome, :email, :senha, :perfil)'
             );
             return $stmt->execute([
                 ':nome' => $nome,
                 ':email' => $email,
                 ':senha' => password_hash($senha, PASSWORD_DEFAULT),
+                ':perfil' => $perfil,
             ]);
         } catch (PDOException $e) {
             error_log('erro ao cadastrar usuario: ' . $e->getMessage());

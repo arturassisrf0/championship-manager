@@ -49,6 +49,7 @@
                     <div id="form-alert" role="alert" aria-live="polite"></div>
 
                     <form id="login-form" action="<?= BASE_URL ?>/login" method="post" novalidate>
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
                         <div class="mb-3">
                             <label for="email" class="form-label">Email</label>
@@ -68,7 +69,7 @@
                                 <input type="password" id="senha" name="senha" class="form-control has-toggle"
                                     placeholder="Digite sua senha" autocomplete="current-password" required
                                     aria-describedby="senha-feedback">
-                                <button type="button" id="toggle-senha" class="btn-toggle"
+                                <button type="button" id="toggle-senha" class="btn-toggle" data-password-toggle
                                     aria-label="Mostrar senha" aria-controls="senha" aria-pressed="false">
                                     <i class="bi bi-eye" aria-hidden="true"></i>
                                 </button>
@@ -100,6 +101,7 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="<?= BASE_URL ?>/assets/js/senha.js"></script>
     <script src="<?= BASE_URL ?>/assets/js/app.js"></script>
 </body>
 

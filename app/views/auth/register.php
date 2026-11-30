@@ -31,25 +31,42 @@
                         <p class="alert alert-danger" role="alert"><?= htmlspecialchars($erro, ENT_QUOTES, 'UTF-8') ?></p>
                     <?php endif; ?>
                     <form action="<?= BASE_URL ?>/register" method="post">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                         <div class="mb-3">
                             <label class="form-label" for="nome">Nome</label>
                             <div class="field">
                                 <i class="bi bi-person field-icon" aria-hidden="true"></i>
-                                <input type="text" id="nome" name="nome" class="form-control" placeholder="Seu nome" autocomplete="name" maxlength="255" required>
+                                <input type="text" id="nome" name="nome" class="form-control <?= isset($erros['nome']) ? 'is-invalid' : '' ?>" placeholder="Seu nome" autocomplete="name" maxlength="255" required value="<?= htmlspecialchars($dados['nome'] ?? '', ENT_QUOTES, 'UTF-8') ?>" aria-describedby="nome-erro" <?= isset($erros['nome']) ? 'aria-invalid="true" data-field-invalid' : '' ?>>
+                                <div class="invalid-feedback" id="nome-erro"><?= htmlspecialchars($erros['nome'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
                             </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="email">E-mail</label>
                             <div class="field">
                                 <i class="bi bi-envelope field-icon" aria-hidden="true"></i>
-                                <input type="email" id="email" name="email" class="form-control" placeholder="voce@exemplo.com" autocomplete="email" maxlength="255" required>
+                                <input type="email" id="email" name="email" class="form-control <?= isset($erros['email']) ? 'is-invalid' : '' ?>" placeholder="voce@exemplo.com" autocomplete="email" maxlength="255" required value="<?= htmlspecialchars($dados['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>" aria-describedby="email-erro" <?= isset($erros['email']) ? 'aria-invalid="true" data-field-invalid' : '' ?>>
+                                <div class="invalid-feedback" id="email-erro"><?= htmlspecialchars($erros['email'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
                             </div>
                         </div>
+                        <fieldset class="mb-3">
+                            <legend class="form-label">Como você quer usar o sistema?</legend>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" id="perfil-organizador" name="perfil" value="ORGANIZADOR" <?= ($dados['perfil'] ?? 'ORGANIZADOR') === 'ORGANIZADOR' ? 'checked' : '' ?> required <?= isset($erros['perfil']) ? 'data-field-invalid aria-describedby="perfil-erro"' : '' ?>>
+                                <label class="form-check-label" for="perfil-organizador">Quero organizar campeonatos</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" id="perfil-equipe" name="perfil" value="EQUIPE" <?= ($dados['perfil'] ?? '') === 'EQUIPE' ? 'checked' : '' ?> required>
+                                <label class="form-check-label" for="perfil-equipe">Quero inscrever minha equipe</label>
+                            </div>
+                            <div class="text-danger small mt-1" id="perfil-erro"><?= htmlspecialchars($erros['perfil'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
+                        </fieldset>
                         <div class="mb-4">
                             <label class="form-label" for="senha">Senha</label>
                             <div class="field">
                                 <i class="bi bi-lock field-icon" aria-hidden="true"></i>
-                                <input type="password" id="senha" name="senha" class="form-control" placeholder="Pelo menos 8 caracteres" autocomplete="new-password" minlength="8" required>
+                                <input type="password" id="senha" name="senha" class="form-control has-toggle <?= isset($erros['senha']) ? 'is-invalid' : '' ?>" placeholder="Pelo menos 8 caracteres" autocomplete="new-password" minlength="8" required aria-describedby="senha-erro" <?= isset($erros['senha']) ? 'aria-invalid="true" data-field-invalid' : '' ?>>
+                                <button type="button" class="btn-toggle" data-password-toggle aria-label="Mostrar senha" aria-controls="senha" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
+                                <div class="invalid-feedback" id="senha-erro"><?= htmlspecialchars($erros['senha'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
                             </div>
                         </div>
                         <button type="submit" class="btn btn-accent btn-lg w-100">Criar conta</button>
@@ -59,5 +76,6 @@
             </div>
         </section>
     </main>
+    <script src="<?= BASE_URL ?>/assets/js/senha.js"></script>
 </body>
 </html>
