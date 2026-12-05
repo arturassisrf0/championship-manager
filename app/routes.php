@@ -12,7 +12,6 @@ use App\Controllers\CampeonatoConfiguracaoController;
 use App\Controllers\RegulamentoController;
 use App\Controllers\InscricaoController;
 use App\Controllers\InscricoesOrganizadorController;
-use App\Controllers\AssistenteCampeonatoController;
 
 $router->get('/login', [AuthController::class, 'showLogin']);
 $router->get('/', [AuthController::class, 'showLogin']);
@@ -38,12 +37,6 @@ $router->post('/esqueci-senha', [AuthController::class, 'forgotSend']);
 $router->get('/redefinir-senha',  [AuthController::class, 'resetForm']);
 $router->post('/redefinir-senha', [AuthController::class, 'resetSave']);
 $router->post('/logout', [AuthController::class, 'logout']);
-$router->get('/assistente-campeonato', [AssistenteCampeonatoController::class, 'index']);
-$router->post('/assistente-campeonato/conversas', [AssistenteCampeonatoController::class, 'criar']);
-$router->post(
-    '/assistente-campeonato/conversas/{id}/mensagens',
-    [AssistenteCampeonatoController::class, 'enviarMensagem']
-);
 $router->get('/registrar-campeonato', [CadastroCampeonatoController::class, 'showCreate']);
 $router->post('/registrar-campeonato', [CadastroCampeonatoController::class, 'create']);
 $router->get('/campeonatos/{id}/gerenciar', [CampeonatosController::class, 'showManagement']);

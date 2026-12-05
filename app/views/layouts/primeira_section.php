@@ -4,9 +4,6 @@
         <h1 class="page-title mb-0">Meus campeonatos</h1>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <a href="<?= BASE_URL ?>/assistente-campeonato" class="btn btn-outline-primary btn-lg">
-            <i class="bi bi-chat-dots me-1" aria-hidden="true"></i>Montar com assistente
-        </a>
         <a href="<?= BASE_URL ?>/registrar-campeonato" class="btn btn-accent btn-lg">
             <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Novo campeonato
         </a>

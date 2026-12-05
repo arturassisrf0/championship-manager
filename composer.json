@@ -14,16 +14,9 @@
     ],
     "require": {
         "vlucas/phpdotenv": "^5.7",
-        "phpmailer/phpmailer": "^7.1",
-        "google-gemini-php/client": "*",
-        "guzzlehttp/guzzle": "^8.6"
+        "phpmailer/phpmailer": "^7.1"
     },
     "require-dev": {
         "phpunit/phpunit": "11.5.55"
-    },
-    "config": {
-        "allow-plugins": {
-            "php-http/discovery": true
-        }
     }
 }

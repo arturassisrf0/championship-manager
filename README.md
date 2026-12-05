@@ -68,7 +68,7 @@ O ponto de entrada é `public/index.php`. O `Router` despacha as rotas de `app/r
 2. Copie `.env.example` para `.env` e preencha as configurações do banco e do SMTP. Para SMTP real, use credenciais próprias e mantenha o `.env` fora do Git.
 
 3. Crie o banco e aplique `database/schema.sql` nele.
-   Se o banco já existia, execute também `database/migration-compartilhamento-imagens.sql` para adicionar imagens e tokens de compartilhamento.
+   Se o banco já existia, execute as migrações aplicáveis, incluindo `database/migration-compartilhamento-imagens.sql`.
 4. O envio de e-mail lê as variáveis `MAIL_*` do `.env`; não coloque credenciais em arquivos PHP versionados.
 5. Inicie/configure o servidor web com `public/` como raiz pública. Em instalação sob um subdiretório, confira a URL base usada pelos links e formulários.
 
@@ -86,9 +86,6 @@ O ponto de entrada é `public/index.php`. O `Router` despacha as rotas de `app/r
 | GET, POST | `/redefinir-senha` | Exibe e salva nova senha usando token |
 | GET | `/home` | Página inicial com busca, filtros e paginação (parâmetros opcionais `busca`, `status` e `pagina`; requer login; 10 campeonatos por página) |
 | GET | `/usuarios/{id}` | Consulta usuário autenticado, sem retornar a senha |
-| GET | `/assistente-campeonato` | Abre o assistente e retoma uma conversa do organizador |
-| POST | `/assistente-campeonato/conversas` | Inicia uma configuração provisória (requer login, perfil ORGANIZADOR e CSRF) |
-| POST | `/assistente-campeonato/conversas/{id}/mensagens` | Envia uma mensagem para a conversa do próprio organizador |
 | GET | `/registrar-campeonato` | Exibe o formulário de cadastro (requer login) |
 | POST | `/registrar-campeonato` | Valida e cria campeonato planejado (requer login) |
 | GET | `/campeonatos/{id}/gerenciar` | Exibe times, rodadas e partidas do campeonato do organizador |
@@ -179,66 +176,6 @@ Instale as dependências e execute:
 composer install
 vendor/bin/phpunit
 ```
-
-### Teste de integração Gemini
-
-Configure `GEMINI_API_KEY` no `.env`. O modelo padrão é `gemini-3.5-flash-lite`;
-para selecionar outro modelo disponível na sua conta, defina `GEMINI_MODEL`.
-
-Execute no terminal:
-
-```powershell
-php scripts\test-gemini.php
-```
-
-O script faz uma única chamada real à API e exibe a resposta textual. O serviço
-não repete automaticamente chamadas que atingem limite; para erros `429`,
-aguarde e tente novamente. Os limites variam por projeto, modelo e faixa de uso.
-
-O serviço usa o endpoint oficial `generateContent` da Gemini API. Consulte a
-[referência do endpoint](https://ai.google.dev/api/generate-content), a
-[lista de modelos](https://ai.google.dev/gemini-api/docs/models) e os
-[limites de uso](https://ai.google.dev/gemini-api/docs/rate-limits).
-
-### Etapa 3 — assistente de criação de campeonatos
-
-Em bancos existentes, aplique `database/migration-assistente-campeonato.sql`
-depois do schema base. A migração é aditiva e pode ser executada novamente.
-Instalações novas recebem as tabelas em `database/schema.sql`.
-
-O organizador encontra **Montar com assistente** no painel. As conversas e as
-mensagens ficam no PostgreSQL, separadas por usuário. O Gemini recebe apenas a
-configuração da conversa e o histórico recente; sua saída usa o schema JSON do
-SDK e é validada novamente pelo servidor. O assistente não cria o campeonato.
-O assistente solicita o local principal porque a validação atual do controller
-recusa o cadastro sem local, embora o formulário tradicional o identifique como
-opcional.
-
-Para testar manualmente:
-
-1. Configure `GEMINI_API_KEY` e `GEMINI_MODEL` no `.env` e aplique a migração.
-2. Entre com uma conta ORGANIZADOR e escolha **Montar com assistente**.
-3. Teste o fluxo progressivo respondendo nome, data de início, local e formato.
-   Também é possível informar tudo de uma vez.
-4. Teste formatos diferentes: pontos corridos, fase de grupos, mata-mata e
-   grupos com mata-mata. No último formato, tente três grupos: o assistente deve
-   explicar que a configuração atual aceita 2, 4 ou 8.
-5. Informe término anterior ao início e confirme que o dado inválido não entra
-   no resumo. Depois recarregue a página: o histórico deve continuar disponível.
-6. Inicie **Nova configuração** e confirme que a conversa anterior continua na
-   lista. Entre com outro usuário ORGANIZADOR e confirme que não vê as conversas.
-7. Confira o painel: nenhum campeonato novo deve ter sido cadastrado.
-
-O teste unitário não chama o Google:
-
-```powershell
-php vendor\bin\phpunit --do-not-cache-result
-```
-
-Uma conversa real depende da disponibilidade e da quota da Gemini API; `429`
-significa aguardar e `5xx` indica indisponibilidade temporária. Os testes
-automáticos cobrem o schema JSON, validação, pendências e preservação do
-histórico sem fazer chamadas externas.
 
 ### Fase 2 — contas e cadastro
 
