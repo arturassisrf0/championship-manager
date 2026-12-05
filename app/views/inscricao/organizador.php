@@ -11,8 +11,17 @@
 </head>
 <body>
     <?php require dirname(__DIR__) . '/layouts/navbar.php'; ?>
+    <?php
+        $itensNavegacao = [
+            ['texto' => 'Meus campeonatos', 'url' => BASE_URL . '/home'],
+            ['texto' => $campeonato['nome'], 'url' => BASE_URL . '/campeonatos/' . (int) $campeonatoId . '/gerenciar'],
+            ['texto' => 'Inscrições'],
+        ];
+        $destinoVoltar = BASE_URL . '/campeonatos/' . (int) $campeonatoId . '/gerenciar#inscricoes';
+        $textoDestinoVoltar = $campeonato['nome'];
+        require dirname(__DIR__) . '/layouts/navegacao-interna.php';
+    ?>
     <main class="container py-4">
-        <a class="small text-decoration-none" href="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/gerenciar#inscricoes"><i class="bi bi-arrow-left me-1"></i>Voltar ao gerenciamento</a>
         <h1 class="mt-2">Inscrições — <?= htmlspecialchars($campeonato['nome'], ENT_QUOTES, 'UTF-8') ?></h1>
         <?php if (!empty($sucesso)): ?><div class="alert alert-success" role="status"><?= htmlspecialchars($sucesso, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
         <?php if (!empty($erro)): ?><div class="alert alert-danger" role="alert"><?= htmlspecialchars($erro, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>

@@ -102,6 +102,8 @@ O ponto de entrada é `public/index.php`. O `Router` despacha as rotas de `app/r
 | POST | `/campeonatos/{idCampeonato}/partidas/{idPartida}/link-sumula` | Gera um link externo de preenchimento da súmula |
 | GET | `/c/{token}` | Página pública de visitantes do campeonato |
 | GET | `/tv/{token}` | Placar e programação em modo telão |
+| GET | `/tv/{token}/dados` | Dados JSON do telão para atualização parcial |
+| GET | `/tv/{token}/partida/{idPartida}` | Telão de uma partida específica |
 | GET, POST | `/sumula-compartilhada/{token}` | Abre e preenche uma súmula compartilhada |
 
 ### Gerenciamento de times e partidas
@@ -202,6 +204,12 @@ A aba **Chaves** mostra grupos e mata-mata em formato responsivo. O organizador 
 Em bancos existentes, aplique `database/migration-fase6-partidas.sql`. A partida pode registrar local, árbitros, capitães e saída de bola. O organizador publica o horário e as equipes confirmam a ciência no painel.
 
 A súmula inclui cronômetro persistido no servidor, períodos, faltas acumulativas e eventos por time. O telão usa o mesmo cronômetro calculado pelos timestamps. A duração padrão é de 20 minutos por período.
+
+### Fase 7 — navegação e telão
+
+As telas internas usam o mesmo componente de navegação, com o destino explícito do botão de retorno e o caminho da página. O telão atualiza placar, cronômetro, faltas por período, local, arbitragem, próximos jogos e classificação por JSON, sem recarregar a página. O endpoint usa o hash do link público e não retorna dados pessoais dos atletas.
+
+Esta fase não exige migração. Para conferir as telas, gere ou abra o link público do campeonato e use **Abrir telão**, **Copiar link do telão** e **Tela cheia**. O organizador também tem esses controles no topo do gerenciamento. As atualizações são feitas a cada cinco segundos; o cronômetro na tela é atualizado a cada segundo.
 
 ### Fase 3 — inscrição de equipes
 

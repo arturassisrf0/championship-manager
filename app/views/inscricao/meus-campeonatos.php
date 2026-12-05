@@ -10,6 +10,10 @@
 </head>
 <body class="bg-home">
     <?php require dirname(__DIR__) . '/layouts/navbar.php'; ?>
+    <?php
+        $itensNavegacao = [['texto' => 'Meus campeonatos inscritos']];
+        require dirname(__DIR__) . '/layouts/navegacao-interna.php';
+    ?>
     <main class="container py-4 py-lg-5">
         <h1>Meus campeonatos inscritos</h1>
         <section class="mt-4 mb-4">

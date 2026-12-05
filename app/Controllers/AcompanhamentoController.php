@@ -5,11 +5,17 @@ namespace App\Controllers;
 use App\Core\Controller;
 use App\Models\CampeonatosModel;
 use App\Models\PartidasModel;
+use App\Models\PainelTelevisaoModel;
 use App\Models\RodadasModel;
 use App\Models\TimesModel;
+use PDO;
 
 class AcompanhamentoController extends Controller
 {
+    public function __construct(private PDO $pdo)
+    {
+    }
+
     public function campeonato(string $token): void
     {
         $this->iniciarSessaoEcsrf();
@@ -65,6 +71,22 @@ class AcompanhamentoController extends Controller
 
         http_response_code(404);
         echo 'Partida não encontrada neste campeonato.';
+    }
+
+    public function televisaoDados(string $token): void
+    {
+        $this->definirCabecalhosJson();
+        $dados = $this->dadosTelevisao($token);
+        if ($dados === null) {
+            $this->responderJson(['erro' => 'Campeonato ou partida não encontrado.'], 404);
+            return;
+        }
+        if ($dados === false) {
+            $this->responderJson(['erro' => 'Não foi possível carregar os dados do telão.'], 500);
+            return;
+        }
+
+        $this->responderJson($dados);
     }
 
     public function sumula(string $token): void
@@ -169,5 +191,150 @@ class AcompanhamentoController extends Controller
     {
         if (session_status() === PHP_SESSION_NONE) session_start();
         if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+
+    private function formatarPartidas(array $partidas, array $faltas): array
+    {
+        $faltasPorPartida = [];
+        foreach ($faltas as $falta) {
+            $idPartida = (int) $falta['id_partida'];
+            $idTime = (int) $falta['id_time'];
+            $periodo = (int) $falta['periodo'];
+            $faltasPorPartida[$idPartida][$periodo][$idTime] = (int) $falta['quantidade'];
+        }
+
+        return array_map(fn(array $partida): array => $this->formatarPartida(
+            $partida,
+            $faltasPorPartida[(int) $partida['id']] ?? []
+        ), $partidas);
+    }
+
+    private function formatarPartida(array $partida, array $faltas): array
+    {
+        $duracao = (int) $partida['duracao_periodo_minutos'] * 60;
+        $segundos = (int) $partida['cronometro_acumulado'];
+        if ($partida['cronometro_status'] === 'RODANDO' && !empty($partida['cronometro_inicio'])) {
+            $segundos += max(0, time() - strtotime($partida['cronometro_inicio']));
+        }
+
+        return [
+            'id' => (int) $partida['id'],
+            'fase' => $partida['fase'],
+            'etapa' => (int) $partida['etapa'],
+            'grupo' => $partida['grupo'],
+            'numero_rodada' => (int) $partida['numero'],
+            'tipo_rodada' => $partida['tipo'],
+            'status' => $partida['status'],
+            'status_texto' => \App\Core\Apresentacao::statusPartida($partida['status'])[0],
+            'data_hora' => $partida['data_hora'],
+            'mandante' => $this->formatarTime($partida, 'mandante'),
+            'visitante' => $this->formatarTime($partida, 'visitante'),
+            'gols_mandante' => (int) $partida['gols_time_mandante'],
+            'gols_visitante' => (int) $partida['gols_time_visitante'],
+            'periodo' => (int) $partida['cronometro_periodo'],
+            'cronometro_status' => $partida['cronometro_status'],
+            'cronometro_segundos' => min($duracao, max(0, $segundos)),
+            'duracao_segundos' => $duracao,
+            'faltas_por_periodo' => $this->faltasPorPeriodo($partida, $faltas),
+            'saida_bola' => $partida['time_saida_bola'],
+            'local' => $partida['local_nome'],
+            'endereco' => $partida['local_endereco'],
+            'arbitro_principal' => $partida['arbitro_principal'],
+            'arbitro_auxiliar' => $partida['arbitro_auxiliar'],
+        ];
+    }
+
+    private function faltasPorPeriodo(array $partida, array $faltas): array
+    {
+        $periodos = [];
+        for ($indice = 1; $indice <= max(2, (int) $partida['cronometro_periodo']); $indice++) {
+            $periodos[] = [
+                'periodo' => $indice,
+                'mandante' => (int) ($faltas[$indice][(int) $partida['id_mandante']] ?? 0),
+                'visitante' => (int) ($faltas[$indice][(int) $partida['id_visitante']] ?? 0),
+            ];
+        }
+
+        return $periodos;
+    }
+
+    private function dadosTelevisao(string $token): array|false|null
+    {
+        $dados = (new PainelTelevisaoModel($this->pdo))->carregar(hash('sha256', $token));
+        if ($dados === null || $dados === false) {
+            return $dados;
+        }
+
+        $classificacao = (new PartidasModel())->classificacao((int) $dados['campeonato']['id']);
+        if ($classificacao === false) {
+            return false;
+        }
+
+        $partidas = $this->formatarPartidas($dados['partidas'], $dados['faltas']);
+        $proximas = \array_slice(\array_values(\array_filter(
+            $partidas,
+            static fn(array $partida): bool => $partida['status'] === 'AGENDADA'
+        )), 0, 6);
+        $idPartida = $this->idPartidaSolicitada();
+        if ($idPartida === false) {
+            return null;
+        }
+        if ($idPartida !== null) {
+            $partidas = array_values(array_filter(
+                $partidas,
+                static fn(array $partida): bool => $partida['id'] === $idPartida
+            ));
+            if ($partidas === []) {
+                return null;
+            }
+        }
+
+        return [
+            'campeonato' => $dados['campeonato'],
+            'partidas' => $partidas,
+            'proximas' => $proximas,
+            'classificacao' => $classificacao,
+            'classificados_por_grupo' => (int) $dados['campeonato']['classificados_por_grupo'],
+        ];
+    }
+
+    private function idPartidaSolicitada(): int|false|null
+    {
+        if (!isset($_GET['partida'])) {
+            return null;
+        }
+        $id = filter_var($_GET['partida'], FILTER_VALIDATE_INT);
+
+        return $id === false || $id < 1 ? false : $id;
+    }
+
+    private function formatarTime(array $partida, string $lado): array
+    {
+        return [
+            'id' => (int) $partida['id_' . $lado],
+            'nome' => $partida['time_' . $lado],
+            'imagem_url' => $partida['imagem_' . $lado],
+        ];
+    }
+
+    private function definirCabecalhosJson(): void
+    {
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store, private');
+        header('X-Content-Type-Options: nosniff');
+    }
+
+    private function responderJson(array $dados, int $status = 200): void
+    {
+        http_response_code($status);
+        $json = json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        if ($json === false) {
+            error_log('Erro ao montar resposta JSON do telão: ' . json_last_error_msg());
+            http_response_code(500);
+            echo '{"erro":"Não foi possível montar os dados do telão."}';
+            return;
+        }
+
+        echo $json;
     }
 }

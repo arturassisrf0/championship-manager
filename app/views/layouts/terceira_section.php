@@ -27,6 +27,36 @@
         $dataFim = $campeonato['data_fim']
             ? (new DateTimeImmutable($campeonato['data_fim']))->format('d/m/Y')
             : 'sem data de término';
+        $idCampeonato = (int) $campeonato['id'];
+        $quantidadeTimes = (int) $campeonato['total_times'];
+        $quantidadePartidas = (int) $campeonato['total_partidas'];
+        [$textoAcao, $ajudaAcao, $urlAcao] = match (true) {
+            $quantidadeTimes === 0 => [
+                'Adicionar o primeiro time',
+                'Comece cadastrando um time e seus atletas.',
+                BASE_URL . '/campeonatos/' . $idCampeonato . '/times/novo',
+            ],
+            $quantidadeTimes < 2 => [
+                'Adicionar mais um time',
+                'Com dois times, você poderá montar as partidas.',
+                BASE_URL . '/campeonatos/' . $idCampeonato . '/times/novo',
+            ],
+            $quantidadePartidas === 0 => [
+                'Montar as partidas',
+                'Os times já estão cadastrados. Agora organize os jogos.',
+                BASE_URL . '/campeonatos/' . $idCampeonato . '/sorteio',
+            ],
+            $campeonato['status'] === 'FINALIZADO' => [
+                'Ver resultados',
+                'Confira os resultados e a classificação final.',
+                BASE_URL . '/campeonatos/' . $idCampeonato . '/gerenciar#visao',
+            ],
+            default => [
+                'Abrir partidas',
+                'Veja os horários, registre os placares e acompanhe os jogos.',
+                BASE_URL . '/campeonatos/' . $idCampeonato . '/gerenciar#rodadas',
+            ],
+        };
         ?>
         <article class="camp camp-<?= htmlspecialchars($statusInfo[1], ENT_QUOTES, 'UTF-8') ?>">
             <div class="d-flex justify-content-between align-items-start gap-2">
@@ -49,10 +79,19 @@
                 <span><i class="bi bi-calendar-event me-1" aria-hidden="true"></i><?= (int)$campeonato['total_partidas'] ?> partidas</span>
                 <?php if (!empty($campeonato['proxima_partida'])): ?><span><i class="bi bi-clock me-1" aria-hidden="true"></i>Próxima: <?= (new DateTimeImmutable($campeonato['proxima_partida']))->format('d/m H:i') ?></span><?php endif; ?>
             </div>
-            <div class="camp-acoes mt-3">
-                <a class="btn btn-primary btn-sm" href="<?= BASE_URL ?>/campeonatos/<?= (int) $campeonato['id'] ?>/gerenciar">
-                    <i class="bi bi-gear me-1" aria-hidden="true"></i>Gerenciar
-                </a>
+            <div class="camp-next-step mt-3">
+                <div>
+                    <span class="camp-next-step__label">Próximo passo</span>
+                    <p class="camp-next-step__help mb-0"><?= htmlspecialchars($ajudaAcao, ENT_QUOTES, 'UTF-8') ?></p>
+                </div>
+                <div class="camp-acoes">
+                    <a class="btn btn-accent" href="<?= htmlspecialchars($urlAcao, ENT_QUOTES, 'UTF-8') ?>">
+                        <i class="bi bi-arrow-right-circle me-1" aria-hidden="true"></i><?= htmlspecialchars($textoAcao, ENT_QUOTES, 'UTF-8') ?>
+                    </a>
+                    <a class="btn btn-outline-primary" href="<?= BASE_URL ?>/campeonatos/<?= $idCampeonato ?>/gerenciar">
+                        Abrir painel
+                    </a>
+                </div>
             </div>
         </article>
     <?php endforeach; ?>

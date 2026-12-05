@@ -12,11 +12,43 @@
 <body class="management-page">
     <a class="skip-link" href="#conteudo-gerenciamento">Pular para o conteúdo</a>
     <?php require dirname(__DIR__) . '/layouts/navbar.php'; ?>
+    <?php
+        $nomeCampeonatoNav = $campeonato['nome'];
+        $itensNavegacao = [
+            ['texto' => 'Meus campeonatos', 'url' => BASE_URL . '/home'],
+            ['texto' => $nomeCampeonatoNav, 'url' => BASE_URL . '/campeonatos/' . (int) $campeonatoId . '/gerenciar'],
+            ['texto' => 'Gerenciar'],
+        ];
+        $destinoVoltar = BASE_URL . '/home';
+        $textoDestinoVoltar = 'meus campeonatos';
+        require dirname(__DIR__) . '/layouts/navegacao-interna.php';
+        $urlTelao = null;
+        if (!empty($linkPublico) && preg_match('~/(?:c)/([^/?#]+)~', $linkPublico, $partesLink)) {
+            $urlTelao = BASE_URL . '/tv/' . rawurlencode($partesLink[1]);
+        }
+    ?>
 
     <main id="conteudo-gerenciamento" class="container py-4 py-lg-5">
+        <section class="tv-access-bar" aria-label="Acesso ao telão">
+            <?php if ($urlTelao !== null): ?>
+                <a class="btn btn-warning btn-lg tv-access-button" href="<?= htmlspecialchars($urlTelao, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener">
+                    <i class="bi bi-tv" aria-hidden="true"></i> Abrir telão
+                </a>
+                <button class="btn btn-outline-light" type="button" data-copy-url="<?= htmlspecialchars($urlTelao, ENT_QUOTES, 'UTF-8') ?>">Copiar link do telão</button>
+                <button class="btn btn-outline-light" type="button" data-fullscreen>Tela cheia</button>
+            <?php else: ?>
+                <form method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int) $campeonatoId ?>/link-publico" <?= !empty($campeonato['tem_link_publico']) ? 'data-confirm="O link anterior será invalidado. Gerar um novo link e abrir o telão?"' : '' ?>>
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="acao" value="abrir_telao">
+                    <?php if (!empty($campeonato['tem_link_publico'])): ?><input type="hidden" name="confirmar_substituicao" value="1"><?php endif; ?>
+                    <button class="btn btn-warning btn-lg tv-access-button" type="submit"><i class="bi bi-tv" aria-hidden="true"></i> Abrir telão</button>
+                </form>
+            <?php endif; ?>
+            <p class="small mb-0">Mostra o placar ao vivo em uma TV ou projetor.</p>
+            <span class="small" data-tv-feedback role="status" aria-live="polite"></span>
+        </section>
         <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
             <div>
-                <a href="<?= BASE_URL ?>/home" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Meus campeonatos</a>
                 <p class="text-secondary mb-1">Gerenciamento do campeonato</p>
                 <h1 class="page-title mb-1"><?= htmlspecialchars($campeonato['nome'], ENT_QUOTES, 'UTF-8') ?></h1>
                 <?php $statusCampeonato = \App\Core\Apresentacao::statusCampeonato($campeonato['status']); ?>
@@ -29,11 +61,70 @@
         <?php if (!empty($erro)): ?><div class="alert alert-danger" role="alert"><?= htmlspecialchars($erro, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
         <?php if (!empty($sorteioConcluido)): ?><div class="alert alert-success" role="status">Sorteio concluído: <?= (int)$sorteioConcluido ?> rodadas geradas.</div><?php endif; ?>
 
-        <ul class="nav nav-tabs management-tabs mb-3" role="tablist" aria-label="Seções do campeonato">
+        <?php
+            $todasPartidas = array_merge([], ...array_map(static fn($rodada) => $rodada['partidas'], $rodadas));
+            $totalPartidas = count($todasPartidas);
+            $partidasEncerradas = count(array_filter($todasPartidas, static fn($partida) => $partida['status'] === 'FINALIZADA'));
+            $turnos = (int)($campeonato['turnos'] ?? 1);
+            $textoFormato = match ($campeonato['formato'] ?? 'PONTOS_CORRIDOS') {
+                'FASE_GRUPOS' => 'Fase de grupos · ' . (int)$campeonato['quantidade_grupos'] . ' grupos. A classificação é separada por grupo.',
+                'MATA_MATA' => 'Mata-mata · vence quem ganhar o confronto; em caso de empate, indique o vencedor nos pênaltis.',
+                'GRUPOS_MATA_MATA' => 'Fase de grupos · ' . (int)$campeonato['quantidade_grupos'] . ' grupos · ' . (int)($campeonato['classificados_por_grupo'] ?? 2) . ' times por grupo avançam ao mata-mata.',
+                default => 'Pontos corridos · ' . ($turnos === 2 ? 'jogos de ida e volta.' : 'cada time enfrenta os demais uma vez.') . ' O número de rodadas depende da quantidade de times.',
+            };
+        ?>
+        <section class="management-card mb-4" aria-labelledby="proximo-passo-titulo">
+            <h2 class="h3" id="proximo-passo-titulo">Próximo passo</h2>
+            <p class="small text-secondary"><?= htmlspecialchars($textoFormato, ENT_QUOTES, 'UTF-8') ?></p>
+            <?php if (count($times) < 2): ?>
+                <a class="progress-next" href="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/times/novo">
+                    <strong>1. Cadastre pelo menos dois times</strong>
+                    <span>Com dois times, você poderá montar as partidas.</span>
+                </a>
+            <?php elseif ($rodadas === []): ?>
+                <a class="progress-next" href="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/sorteio">
+                    <strong>2. Monte as partidas</strong>
+                    <span>Organize os confrontos automaticamente ou crie-os manualmente.</span>
+                </a>
+            <?php elseif ($podeGerarProximaEtapa): ?>
+                <form method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/mata-mata/proxima-fase">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                    <button class="btn btn-primary btn-lg" type="submit">
+                        <?= $campeonato['formato'] === 'GRUPOS_MATA_MATA' && count(array_filter($rodadas, static fn($rodada) => $rodada['fase'] === 'MATA_MATA')) === 0 ? 'Gerar primeira fase do mata-mata' : 'Gerar próxima fase do mata-mata' ?>
+                    </button>
+                </form>
+            <?php elseif ($totalPartidas === 0 || $partidasEncerradas < $totalPartidas): ?>
+                <a class="progress-next" href="#rodadas" data-management-tab="#rodadas">
+                    <strong>3. Registre e encerre as partidas</strong>
+                    <span><?= $partidasEncerradas ?> de <?= $totalPartidas ?> partidas encerradas.</span>
+                </a>
+            <?php elseif (empty($campeonato['tem_link_publico'])): ?>
+                <a class="progress-next" href="#compartilhar" data-management-tab="#compartilhar">
+                    <strong>4. Compartilhe o campeonato</strong>
+                    <span>Gere um link para os visitantes acompanharem os resultados.</span>
+                </a>
+            <?php else: ?>
+                <p class="mb-0">Tudo pronto. Os jogos foram encerrados e o link para visitantes está ativo.</p>
+            <?php endif; ?>
+        </section>
+        <?php if ($campeonato['status'] === 'EM_ANDAMENTO' && $totalPartidas > 0 && $partidasEncerradas === $totalPartidas && !$podeGerarProximaEtapa): ?>
+            <form class="management-card mb-4" method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/finalizar" data-confirm="Encerrar o campeonato? Confira a classificação e o resultado final.">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                <p class="mb-2">Todas as partidas e fases foram encerradas.</p>
+                <button class="btn btn-primary" type="submit">Encerrar campeonato e confirmar vencedor</button>
+            </form>
+        <?php endif; ?>
+
+        <p id="descricao-navegacao-campeonato" class="visually-hidden">
+            As primeiras quatro abas são as etapas principais. As quatro últimas são opções de configuração, documentos e compartilhamento.
+        </p>
+        <ul class="nav nav-pills management-tabs mb-3" role="tablist" aria-label="Seções do campeonato" aria-describedby="descricao-navegacao-campeonato">
+            <li class="management-tabs-heading" role="presentation" aria-hidden="true">Etapas principais</li>
             <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-visao" data-bs-toggle="tab" data-bs-target="#visao" type="button" role="tab" aria-controls="visao" aria-selected="true">Visão geral</button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" id="tab-times" data-bs-toggle="tab" data-bs-target="#times" type="button" role="tab" aria-controls="times" aria-selected="false">Times</button></li>
-            <li class="nav-item" role="presentation"><button class="nav-link" id="tab-rodadas" data-bs-toggle="tab" data-bs-target="#rodadas" type="button" role="tab" aria-controls="rodadas" aria-selected="false">Rodadas</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" id="tab-rodadas" data-bs-toggle="tab" data-bs-target="#rodadas" type="button" role="tab" aria-controls="rodadas" aria-selected="false">Partidas</button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" id="tab-chaves" data-bs-toggle="tab" data-bs-target="#chaves" type="button" role="tab" aria-controls="chaves" aria-selected="false">Chaves</button></li>
+            <li class="management-tabs-heading management-tabs-heading--secondary" role="presentation" aria-hidden="true">Outras opções</li>
             <li class="nav-item" role="presentation"><button class="nav-link" id="tab-configuracoes" data-bs-toggle="tab" data-bs-target="#configuracoes" type="button" role="tab" aria-controls="configuracoes" aria-selected="false">Configurações</button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" id="tab-regulamento" data-bs-toggle="tab" data-bs-target="#regulamento" type="button" role="tab" aria-controls="regulamento" aria-selected="false">Regulamento</button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" id="tab-inscricoes" data-bs-toggle="tab" data-bs-target="#inscricoes" type="button" role="tab" aria-controls="inscricoes" aria-selected="false">Inscrições</button></li>
@@ -48,33 +139,13 @@
             <div class="col"><div class="management-card summary-card"><div><strong class="fs-4 d-block"><?= is_array($rodadas) ? array_sum(array_map(static fn($rodada) => count($rodada['partidas']), $rodadas)) : '—' ?></strong><div class="text-secondary">Partidas</div></div><span class="summary-icon"><i class="bi bi-calendar-event" aria-hidden="true"></i></span></div></div>
         </div>
 
-        <?php
-            $todasPartidas = array_merge([], ...array_map(static fn($r) => $r['partidas'], $rodadas));
-            $totalPartidas = count($todasPartidas);
-            $partidasEncerradas = count(array_filter($todasPartidas, static fn($p) => $p['status'] === 'FINALIZADA'));
-        ?>
-        <?php $textoFormato = match ($campeonato['formato'] ?? 'PONTOS_CORRIDOS') {
-            'FASE_GRUPOS' => 'Fase de grupos · ' . (int)$campeonato['quantidade_grupos'] . ' grupos · ' . (int)$campeonato['turnos'] . ' turno(s). Cada grupo tem sua classificacao.',
-            'MATA_MATA' => 'Mata-mata · as equipes avancam ao vencer cada confronto; em empate, indique o vencedor nos penaltis.',
-            'GRUPOS_MATA_MATA' => 'Fase de grupos · ' . (int)$campeonato['quantidade_grupos'] . ' grupos · os 2 primeiros avancam ao mata-mata.',
-            default => 'Pontos corridos · ' . (int)($campeonato['turnos'] ?? 1) . ' turno(s). O numero de rodadas depende da quantidade de times.',
-        }; ?>
-        <section class="management-card mb-4"><h2 class="h3">Proximo passo</h2><p class="small text-secondary"><?= htmlspecialchars($textoFormato, ENT_QUOTES, 'UTF-8') ?></p>
-            <?php if (count($times) < 2): ?><a class="progress-next" href="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/times/novo"><strong>1. Cadastre pelo menos dois times</strong><span>Adicionar os elencos para habilitar o sorteio.</span></a>
-            <?php elseif ($rodadas === []): ?><a class="progress-next" href="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/sorteio"><strong>2. Monte as rodadas</strong><span>Sortear confrontos ou criar uma rodada manual.</span></a>
-            <?php elseif ($podeGerarProximaEtapa): ?><form method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/mata-mata/proxima-fase"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><button class="btn btn-primary" type="submit"><?= $campeonato['formato'] === 'GRUPOS_MATA_MATA' && count(array_filter($rodadas, static fn($r) => $r['fase'] === 'MATA_MATA')) === 0 ? 'Gerar primeira fase do mata-mata' : 'Gerar próxima fase do mata-mata' ?></button></form>
-            <?php elseif ($totalPartidas === 0 || $partidasEncerradas < $totalPartidas): ?><a class="progress-next" href="#rodadas" data-bs-toggle="tab" data-bs-target="#rodadas"><strong>3. Registre e encerre as partidas</strong><span><?= $partidasEncerradas ?> de <?= $totalPartidas ?> partidas encerradas.</span></a>
-            <?php elseif (empty($campeonato['tem_link_publico'])): ?><a class="progress-next" href="#compartilhar" data-bs-toggle="tab" data-bs-target="#compartilhar"><strong>4. Compartilhe o campeonato</strong><span>Gere um link para os visitantes.</span></a>
-            <?php else: ?><p class="mb-0">Tudo pronto. O campeonato foi configurado e o link de visitantes está ativo.</p><?php endif; ?>
-        </section>
-        <?php if ($campeonato['status'] === 'EM_ANDAMENTO' && $totalPartidas > 0 && $partidasEncerradas === $totalPartidas && !$podeGerarProximaEtapa): ?><form class="management-card mb-4" method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/finalizar" data-confirm="Encerrar o campeonato? Confira a classificacao e o resultado final."><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><p class="mb-2">Todas as partidas e fases foram encerradas.</p><button class="btn btn-primary" type="submit">Encerrar campeonato e confirmar vencedor</button></form><?php endif; ?>
-        <?php if (!$exibirClassificacao && $campeao): ?><div class="alert alert-success mb-4" role="status"><strong>Campeao: <?= htmlspecialchars($campeao['nome'], ENT_QUOTES, 'UTF-8') ?></strong></div><?php endif; ?>
+        <?php if (!$exibirClassificacao && $campeao): ?><div class="alert alert-success mb-4" role="status"><strong>Campeão: <?= htmlspecialchars($campeao['nome'], ENT_QUOTES, 'UTF-8') ?></strong></div><?php endif; ?>
         <?php if ($exibirClassificacao): ?><section class="management-card mb-4">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2"><div><h2 class="h3 mb-1">Classificacao</h2><p class="text-secondary mb-0"><?= in_array($campeonato['formato'], ['FASE_GRUPOS','GRUPOS_MATA_MATA'], true) ? 'Classificacao separada por grupo.' : 'Vitoria vale 3 pontos e empate vale 1.' ?></p></div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2"><div><h2 class="h3 mb-1">Classificação</h2><p class="text-secondary mb-0"><?= in_array($campeonato['formato'], ['FASE_GRUPOS','GRUPOS_MATA_MATA'], true) ? 'Classificação separada por grupo.' : 'Vitória vale 3 pontos e empate vale 1.' ?></p></div>
             </div>
-            <?php if ($campeao): ?><div class="alert alert-success mt-3 mb-0" role="status"><strong>Campeao: <?= htmlspecialchars($campeao['nome'], ENT_QUOTES, 'UTF-8') ?></strong></div><?php endif; ?>
+            <?php if ($campeao): ?><div class="alert alert-success mt-3 mb-0" role="status"><strong>Campeão: <?= htmlspecialchars($campeao['nome'], ENT_QUOTES, 'UTF-8') ?></strong></div><?php endif; ?>
             <?php foreach ($campeoesGrupos as $grupo => $vencedor): ?><div class="alert alert-success mt-3 mb-0" role="status"><strong>Vencedor do grupo <?= htmlspecialchars($grupo, ENT_QUOTES, 'UTF-8') ?>: <?= htmlspecialchars($vencedor['nome'], ENT_QUOTES, 'UTF-8') ?></strong></div><?php endforeach; ?>
-            <?php if ($campeonato['status'] === 'FINALIZADO' && $campeao === null && $campeoesGrupos === [] && $classificacao !== []): ?><div class="alert alert-warning mt-3 mb-0">Empate nos criterios disponiveis; nao ha vencedor unico.</div><?php endif; ?>
+            <?php if ($campeonato['status'] === 'FINALIZADO' && $campeao === null && $campeoesGrupos === [] && $classificacao !== []): ?><div class="alert alert-warning mt-3 mb-0">Empate nos critérios disponíveis; não há vencedor único.</div><?php endif; ?>
             <div class="table-responsive mt-3"><table class="table table-sm align-middle mb-0"><thead><tr><th>#</th><th>Time</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th><th>Pts</th></tr></thead><tbody><?php $grupoAtual=null; $posicaoGrupo=0; $classificadosPorGrupo=(int)($campeonato['classificados_por_grupo'] ?? 2); foreach ($classificacao as $linha): if ($linha['grupo'] !== $grupoAtual): $grupoAtual=$linha['grupo']; $posicaoGrupo=0; if ($grupoAtual !== null): ?><tr class="table-light"><th colspan="10">Grupo <?= htmlspecialchars($grupoAtual, ENT_QUOTES, 'UTF-8') ?></th></tr><?php endif; endif; $posicaoGrupo++; $classificado=$grupoAtual!==null && $posicaoGrupo <= $classificadosPorGrupo; ?><tr class="<?= $classificado ? 'table-success' : '' ?>" data-time-id="<?= (int)$linha['id'] ?>"><th><?= $posicaoGrupo ?><?= $classificado ? ' <span class="visually-hidden">Classificado</span>' : '' ?></th><td><span class="round-team"><?php if (!empty($linha['imagem_url'])): ?><img class="round-team-logo" src="<?= htmlspecialchars($linha['imagem_url'], ENT_QUOTES, 'UTF-8') ?>" alt="" data-hide-on-error><?php endif; ?><?= htmlspecialchars($linha['nome'], ENT_QUOTES, 'UTF-8') ?></span></td><td><?= (int)$linha['jogos'] ?></td><td><?= (int)$linha['vitorias'] ?></td><td><?= (int)$linha['empates'] ?></td><td><?= (int)$linha['derrotas'] ?></td><td><?= (int)$linha['gols_pro'] ?></td><td><?= (int)$linha['gols_contra'] ?></td><td><?= (int)$linha['saldo'] ?></td><td><strong><?= (int)$linha['pontos'] ?></strong></td></tr><?php endforeach; ?></tbody></table></div>
         </section><?php endif; ?>
             </div>
@@ -168,7 +239,7 @@
             <div class="tab-pane fade" id="rodadas" role="tabpanel" aria-labelledby="tab-rodadas" tabindex="0">
         <section class="management-card" id="painel-rodadas">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
-                <div><h2 class="h3 mb-1">Rodadas e partidas</h2><p class="text-secondary mb-0">Sorteie os confrontos ou agende partidas manualmente.</p></div>
+                <div><h2 class="h3 mb-1">Rodadas e partidas</h2><p class="text-secondary mb-0">Sorteie os jogos ou agende uma partida. Na súmula, registre gols, cartões e faltas.</p></div>
                 <?php $maxRodadas = (count($times) % 2 === 0 ? count($times) - 1 : count($times)) * (int)($campeonato['turnos'] ?? 1); if (($campeonato['formato'] ?? '') === 'PONTOS_CORRIDOS' && count($times) >= 2 && $rodadas !== [] && count($rodadas) < $maxRodadas): ?>
                     <form method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int) $campeonatoId ?>/rodadas">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
@@ -230,7 +301,8 @@
                                                 </div>
                                                 <?php if ($partida['status'] === 'AGENDADA'): ?>
                                                     <details class="mb-3">
-                                                        <summary class="btn btn-sm btn-outline-secondary">Editar dia e horário</summary>
+                                                        <summary class="btn btn-outline-secondary">Editar dados da partida</summary>
+                                                        <p class="small text-secondary mt-2">Horário, local, árbitros, capitães e saída de bola.</p>
                                                         <form class="row g-2 align-items-end mt-1" method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/partidas/<?= (int)$partida['id'] ?>/editar">
                                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                                                             <input type="hidden" name="id_time_mandante" value="<?= (int)$partida['id_time_mandante'] ?>">
@@ -258,8 +330,8 @@
                                                 <?php endif; ?>
                                                 <?php if ($partida['fase'] === 'MATA_MATA'): ?><div class="mb-3"><label class="form-label small" for="vencedor-desempate-<?= (int)$partida['id'] ?>">Se empatar, escolha quem venceu nos pênaltis</label><select class="form-select form-select-sm" id="vencedor-desempate-<?= (int)$partida['id'] ?>" data-vencedor-desempate><option value="">Selecione se houver empate</option><option value="<?= (int)$partida['id_time_mandante'] ?>"><?= htmlspecialchars($partida['time_mandante'], ENT_QUOTES, 'UTF-8') ?></option><option value="<?= (int)$partida['id_time_visitante'] ?>"><?= htmlspecialchars($partida['time_visitante'], ENT_QUOTES, 'UTF-8') ?></option></select></div><?php endif; ?>
                                                 <div class="d-flex flex-wrap align-items-center gap-2">
-                                                    <a class="btn btn-sm btn-outline-primary" href="<?= BASE_URL ?>/campeonatos/<?= (int) $campeonatoId ?>/partidas/<?= (int) $partida['id'] ?>/sumula"><i class="bi bi-clipboard2-check me-1" aria-hidden="true"></i>Preencher súmula</a>
-                                                    <?php if ($partida['status'] === 'AGENDADA'): ?><form data-ajax-status method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/partidas/<?= (int)$partida['id'] ?>/status"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="acao" value="INICIAR"><button class="btn btn-sm btn-primary" type="submit">Iniciar partida</button></form><?php elseif ($partida['status'] === 'EM_ANDAMENTO'): ?><form data-ajax-status method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/partidas/<?= (int)$partida['id'] ?>/status"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="acao" value="ENCERRAR"><button class="btn btn-sm btn-primary" type="submit">Encerrar</button></form><?php elseif ($partida['status'] === 'FINALIZADA'): ?><form data-ajax-status method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/partidas/<?= (int)$partida['id'] ?>/status"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="acao" value="REABRIR"><button class="btn btn-sm btn-outline-secondary" type="submit">Reabrir para corrigir</button></form><?php endif; ?><details><summary class="btn btn-sm btn-outline-secondary" aria-label="Acoes da partida">&hellip;</summary><form class="mt-2" method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/partidas/<?= (int)$partida['id'] ?>/excluir" data-confirm="Excluir esta partida e os eventos vinculados?"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><button class="btn btn-sm btn-outline-danger" type="submit">Excluir partida</button></form></details>
+                                                    <a class="btn btn-sm btn-outline-primary" aria-label="Abrir súmula para registrar gols, cartões e faltas" href="<?= BASE_URL ?>/campeonatos/<?= (int) $campeonatoId ?>/partidas/<?= (int) $partida['id'] ?>/sumula"><i class="bi bi-clipboard2-check me-1" aria-hidden="true"></i>Abrir súmula</a>
+                                                    <?php if ($partida['status'] === 'AGENDADA'): ?><form data-ajax-status method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/partidas/<?= (int)$partida['id'] ?>/status"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="acao" value="INICIAR"><button class="btn btn-sm btn-primary" type="submit">Iniciar partida</button></form><?php elseif ($partida['status'] === 'EM_ANDAMENTO'): ?><form data-ajax-status method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/partidas/<?= (int)$partida['id'] ?>/status"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="acao" value="ENCERRAR"><button class="btn btn-sm btn-primary" type="submit">Encerrar</button></form><?php elseif ($partida['status'] === 'FINALIZADA'): ?><form data-ajax-status method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/partidas/<?= (int)$partida['id'] ?>/status"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="acao" value="REABRIR"><button class="btn btn-sm btn-outline-secondary" type="submit">Reabrir para corrigir</button></form><?php endif; ?><details><summary class="btn btn-outline-secondary"><i class="bi bi-three-dots-vertical me-1" aria-hidden="true"></i>Mais ações</summary><form class="mt-2" method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/partidas/<?= (int)$partida['id'] ?>/excluir" data-confirm="Excluir esta partida e os eventos vinculados?"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"><button class="btn btn-sm btn-outline-danger" type="submit">Excluir partida</button></form></details>
                                                 </div>
                                             </article>
                                         <?php endforeach; ?>
@@ -445,12 +517,13 @@
             <p>Confira o placar final antes de confirmar.</p>
             <strong class="d-block fs-4 text-center mb-3" data-placar-final>0 × 0</strong>
             <div class="d-flex justify-content-end gap-2">
-                <button class="btn btn-outline-secondary" value="cancelar">Voltar</button>
+                <button class="btn btn-outline-secondary" value="cancelar">Cancelar</button>
                 <button class="btn btn-danger" value="confirmar">Encerrar partida</button>
             </div>
         </form>
     </dialog>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="<?= BASE_URL ?>/assets/js/app.js"></script>
+    <script src="<?= BASE_URL ?>/assets/js/televisao.js"></script>
 </body>
 </html>

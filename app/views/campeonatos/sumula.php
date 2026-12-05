@@ -11,6 +11,18 @@
 </head>
 <body>
     <?php if (!empty($publicMode)) $destinoNavbar = BASE_URL . '/sumula-compartilhada/' . rawurlencode($publicToken); require dirname(__DIR__) . '/layouts/navbar.php'; ?>
+    <?php if (empty($publicMode)): ?>
+        <?php
+            $itensNavegacao = [
+                ['texto' => 'Meus campeonatos', 'url' => BASE_URL . '/home'],
+                ['texto' => $partida['nome_campeonato'], 'url' => BASE_URL . '/campeonatos/' . (int) $campeonatoId . '/gerenciar'],
+                ['texto' => 'Súmula'],
+            ];
+            $destinoVoltar = BASE_URL . '/campeonatos/' . (int) $campeonatoId . '/gerenciar#rodadas';
+            $textoDestinoVoltar = 'as rodadas';
+            require dirname(__DIR__) . '/layouts/navegacao-interna.php';
+        ?>
+    <?php endif; ?>
 
     <a class="skip-link" href="#conteudo-sumula">Pular para o conteúdo</a>
     <main id="conteudo-sumula" class="container py-4 py-lg-5">

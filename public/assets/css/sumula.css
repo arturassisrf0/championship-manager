@@ -1,6 +1,6 @@
-body { min-height: 100vh; background: #f4f7fb; color: #14233b; }
-.sheet-card { padding: 1.25rem; background: #fff; border: 1px solid #dde4ef; border-radius: .9rem; }
-.scoreboard { padding: 1.5rem; color: #fff; background: linear-gradient(130deg, #032045, #0b3e7b); border-radius: 1rem; text-align: center; }
+body { min-height: 100vh; background: var(--page); color: var(--ink); }
+.sheet-card { padding: 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: .9rem; }
+.scoreboard { padding: 1.5rem; color: #fff; background: linear-gradient(130deg, var(--navy-900), var(--navy-700)); border-radius: 1rem; text-align: center; }
 .score-number { font-size: clamp(2.2rem, 6vw, 3.5rem); font-weight: 700; }
 .sheet-team-logo { width: 56px; height: 56px; margin: 0 auto .5rem; object-fit: contain; }
 

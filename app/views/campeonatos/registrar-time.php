@@ -14,14 +14,23 @@
 </head>
 <body>
     <?php require dirname(__DIR__) . '/layouts/navbar.php'; ?>
+    <?php
+        $itensNavegacao = [
+            ['texto' => 'Meus campeonatos', 'url' => BASE_URL . '/home'],
+            ['texto' => $campeonato['nome'], 'url' => BASE_URL . '/campeonatos/' . (int) $campeonatoId . '/gerenciar'],
+            ['texto' => 'Cadastrar time'],
+        ];
+        $destinoVoltar = BASE_URL . '/campeonatos/' . (int) $campeonatoId . '/gerenciar';
+        $textoDestinoVoltar = $campeonato['nome'];
+        require dirname(__DIR__) . '/layouts/navegacao-interna.php';
+    ?>
 
     <main class="container px-3">
-        <a class="small d-inline-block mt-3 text-decoration-none" href="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/gerenciar"><i class="bi bi-arrow-left me-1"></i>Voltar ao gerenciamento</a>
         <section class="registration-card" aria-labelledby="form-time-title">
             <header class="registration-header">
                 <p class="text-uppercase small mb-1 text-white-50"><i class="bi bi-people me-1" aria-hidden="true"></i><?= htmlspecialchars($campeonato['nome'], ENT_QUOTES, 'UTF-8') ?></p>
                 <h1 id="form-time-title">Cadastrar time e atletas</h1>
-                <p class="mb-0 mt-2 text-white-50">Cadastre o elenco deste campeonato.</p>
+                <p class="mb-0 mt-2 text-white-50">Cadastre o time e pelo menos um atleta. Camisa é opcional.</p>
             </header>
 
             <div class="registration-body">
@@ -31,10 +40,10 @@
                     <section aria-labelledby="dados-time-title">
                         <h2 class="section-title mb-3" id="dados-time-title"><i class="bi bi-shield me-2" aria-hidden="true"></i>Dados do time</h2>
                         <div class="mb-4">
-                            <label class="form-label" for="time-nome">Nome do time</label>
+                            <label class="form-label" for="time-nome">Nome do time *</label>
                             <input class="form-control" type="text" id="time-nome" name="nome_time" placeholder="Ex.: Estrela Azul" maxlength="255" value="<?= htmlspecialchars($dados['nome_time'] ?? '', ENT_QUOTES, 'UTF-8') ?>" required>
                         </div>
-                        <div class="mb-4"><label class="form-label" for="time-imagem">Escudo do time (opcional)</label><input class="form-control" type="file" id="time-imagem" name="imagem_arquivo" accept="image/jpeg,image/png,image/webp"><div class="form-text">JPG, PNG ou WebP; ate 5 MB.</div><img class="upload-preview mt-2" id="time-imagem-preview" alt="Previa do escudo" hidden></div>
+                        <div class="mb-4"><label class="form-label" for="time-imagem">Escudo do time (opcional)</label><input class="form-control" type="file" id="time-imagem" name="imagem_arquivo" accept="image/jpeg,image/png,image/webp"><div class="form-text">JPG, PNG ou WebP; até 5 MB.</div><img class="upload-preview mt-2" id="time-imagem-preview" alt="Prévia do escudo" hidden></div>
                     </section>
 
                     <hr class="my-4">
@@ -43,38 +52,38 @@
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                             <div>
                                 <h2 class="section-title mb-1" id="atletas-title"><i class="bi bi-person-badge me-2" aria-hidden="true"></i>Atletas</h2>
-                                <p class="text-secondary small mb-0">Nome, número da camisa (1 a 99) e posição.</p>
+                                <p class="text-secondary small mb-0">Nome, CPF, nascimento e posição são obrigatórios. Camisa é opcional.</p>
                             </div>
-                            <button class="btn btn-primary" id="adicionar-atleta" type="button"><i class="bi bi-person-plus-fill me-2" aria-hidden="true"></i>Adicionar atleta ao elenco</button>
+                            <button class="btn btn-primary" id="adicionar-atleta" type="button"><i class="bi bi-person-plus-fill me-2" aria-hidden="true"></i>Adicionar outro atleta</button>
                         </div>
 
                         <div class="d-grid gap-3" id="lista-atletas">
                             <?php $nomesAntigos = $dados['atleta_nome'] ?? []; $numerosAntigos = $dados['atleta_numero'] ?? []; $posicoesAntigas = $dados['atleta_posicao'] ?? []; $cpfsAntigos = $dados['atleta_cpf'] ?? []; $datasAntigas = $dados['atleta_data_nascimento'] ?? []; $linhasAtletas = max(1, is_array($nomesAntigos) ? count($nomesAntigos) : 0); for ($indice = 0; $indice < $linhasAtletas; $indice++): ?>
-                                <div class="athlete-row" data-atleta-row>
+                                <div class="athlete-row" data-atleta-row role="group" aria-labelledby="titulo-atleta-<?= $indice ?>">
                                     <div class="d-flex justify-content-between align-items-center mb-3">
-                                        <strong class="text-primary">Atleta <span data-numero-atleta><?= $indice + 1 ?></span></strong>
-                                        <button class="btn btn-sm btn-outline-danger" type="button" data-remover-atleta aria-label="Remover atleta <?= $indice + 1 ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                        <strong class="text-primary" id="titulo-atleta-<?= $indice ?>" data-titulo-atleta>Atleta <span data-numero-atleta><?= $indice + 1 ?></span></strong>
+                                        <button class="btn btn-outline-danger" type="button" data-remover-atleta aria-label="Remover atleta <?= $indice + 1 ?>" <?= $linhasAtletas === 1 ? 'hidden' : '' ?>><i class="bi bi-trash" aria-hidden="true"></i></button>
                                     </div>
                                     <div class="row g-3">
                                         <div class="col-md-4">
-                                            <label class="form-label" for="atleta-nome-<?= $indice ?>">Nome do atleta</label>
-                                            <input class="form-control" type="text" id="atleta-nome-<?= $indice ?>" name="atleta_nome[]" placeholder="Nome completo" maxlength="255" value="<?= htmlspecialchars($nomesAntigos[$indice] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                            <label class="form-label" for="atleta-nome-<?= $indice ?>">Nome do atleta *</label>
+                                            <input class="form-control" type="text" id="atleta-nome-<?= $indice ?>" name="atleta_nome[]" placeholder="Nome completo" maxlength="255" value="<?= htmlspecialchars($nomesAntigos[$indice] ?? '', ENT_QUOTES, 'UTF-8') ?>" required>
                                         </div>
                                         <div class="col-6 col-md-2">
-                                            <label class="form-label" for="atleta-numero-<?= $indice ?>">Camisa</label>
+                                            <label class="form-label" for="atleta-numero-<?= $indice ?>">Camisa (opcional)</label>
                                             <input class="form-control" type="number" id="atleta-numero-<?= $indice ?>" name="atleta_numero[]" min="1" max="99" placeholder="10" value="<?= htmlspecialchars($numerosAntigos[$indice] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                         </div>
                                         <div class="col-6 col-md-3">
-                                            <label class="form-label" for="atleta-cpf-<?= $indice ?>">CPF</label>
+                                            <label class="form-label" for="atleta-cpf-<?= $indice ?>">CPF *</label>
                                             <input class="form-control" type="text" id="atleta-cpf-<?= $indice ?>" name="atleta_cpf[]" inputmode="numeric" maxlength="14" required value="<?= htmlspecialchars(isset($cpfsAntigos[$indice]) ? \App\Domain\Cpf::mascarado((string)$cpfsAntigos[$indice]) : '', ENT_QUOTES, 'UTF-8') ?>" data-cpf-mask>
                                         </div>
                                         <div class="col-6 col-md-3">
-                                            <label class="form-label" for="atleta-nascimento-<?= $indice ?>">Data de nascimento</label>
+                                            <label class="form-label" for="atleta-nascimento-<?= $indice ?>">Data de nascimento *</label>
                                             <input class="form-control" type="date" id="atleta-nascimento-<?= $indice ?>" name="atleta_data_nascimento[]" required value="<?= htmlspecialchars($datasAntigas[$indice] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                         </div>
                                         <div class="col-6 col-md-4">
-                                            <label class="form-label" for="atleta-posicao-<?= $indice ?>">Posição</label>
-                                            <select class="form-select" id="atleta-posicao-<?= $indice ?>" name="atleta_posicao[]">
+                                            <label class="form-label" for="atleta-posicao-<?= $indice ?>">Posição *</label>
+                                            <select class="form-select" id="atleta-posicao-<?= $indice ?>" name="atleta_posicao[]" required>
                                                 <option value="">Selecione</option><?php foreach (["Goleiro", "Fixo", "Ala", "Piv\u{00F4}"] as $posicao): ?><option value="<?= htmlspecialchars($posicao, ENT_QUOTES, 'UTF-8') ?>" <?= ($posicoesAntigas[$indice] ?? '') === $posicao ? 'selected' : '' ?>><?= htmlspecialchars($posicao, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?>
                                             </select>
                                         </div>
@@ -94,17 +103,17 @@
     </main>
 
     <template id="modelo-atleta">
-        <div class="athlete-row" data-atleta-row>
+        <div class="athlete-row" data-atleta-row role="group" aria-labelledby="titulo-atleta">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <strong class="text-primary">Atleta <span data-numero-atleta></span></strong>
-                <button class="btn btn-sm btn-outline-danger" type="button" data-remover-atleta aria-label="Remover atleta"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                <strong class="text-primary" data-titulo-atleta>Atleta <span data-numero-atleta></span></strong>
+                <button class="btn btn-outline-danger" type="button" data-remover-atleta aria-label="Remover atleta"><i class="bi bi-trash" aria-hidden="true"></i></button>
             </div>
             <div class="row g-3">
-                <div class="col-md-4"><label class="form-label" data-label="nome">Nome do atleta</label><input class="form-control" type="text" name="atleta_nome[]" maxlength="255" placeholder="Nome completo"></div>
-                <div class="col-6 col-md-2"><label class="form-label" data-label="numero">Camisa</label><input class="form-control" type="number" name="atleta_numero[]" min="1" max="99" placeholder="10"></div>
-                <div class="col-6 col-md-3"><label class="form-label" data-label="cpf">CPF</label><input class="form-control" type="text" name="atleta_cpf[]" inputmode="numeric" maxlength="14" required data-cpf-mask></div>
-                <div class="col-6 col-md-3"><label class="form-label" data-label="nascimento">Data de nascimento</label><input class="form-control" type="date" name="atleta_data_nascimento[]" required></div>
-                <div class="col-6 col-md-4"><label class="form-label">Posição</label><select class="form-select" name="atleta_posicao[]"><option value="">Selecione</option><option value="Goleiro">Goleiro</option><option value="Fixo">Fixo</option><option value="Ala">Ala</option><option value="Piv&#244;">Piv&#244;</option></select></div>
+                <div class="col-md-4"><label class="form-label" data-label="nome">Nome do atleta *</label><input class="form-control" type="text" name="atleta_nome[]" maxlength="255" placeholder="Nome completo" required></div>
+                <div class="col-6 col-md-2"><label class="form-label" data-label="numero">Camisa (opcional)</label><input class="form-control" type="number" name="atleta_numero[]" min="1" max="99" placeholder="10"></div>
+                <div class="col-6 col-md-3"><label class="form-label" data-label="cpf">CPF *</label><input class="form-control" type="text" name="atleta_cpf[]" inputmode="numeric" maxlength="14" required data-cpf-mask></div>
+                <div class="col-6 col-md-3"><label class="form-label" data-label="nascimento">Data de nascimento *</label><input class="form-control" type="date" name="atleta_data_nascimento[]" required></div>
+                <div class="col-6 col-md-4"><label class="form-label" data-label="posicao">Posição *</label><select class="form-select" name="atleta_posicao[]" required><option value="">Selecione</option><option value="Goleiro">Goleiro</option><option value="Fixo">Fixo</option><option value="Ala">Ala</option><option value="Pivô">Pivô</option></select></div>
             </div>
         </div>
     </template>

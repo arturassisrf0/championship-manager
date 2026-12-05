@@ -2,6 +2,7 @@
 .management-card { padding: 1.35rem; background: #fff; border: 1px solid var(--line); border-radius: 1rem; box-shadow: 0 .5rem 1.5rem rgba(3,32,69,.05); }
 .team-player { border-top: 1px solid var(--line); padding-top: .7rem; margin-top: .7rem; }
 .round-match { padding: 1rem; background: #f8faff; border: 1px solid var(--line); border-radius: .75rem; }
+.round-match .btn { min-height: 44px; }
 .form-control, .form-select { border-color: var(--line); }
 .management-page h1.page-title { font-style: normal; font-weight: 700; }
 .summary-card { min-height: 112px; display: flex; justify-content: space-between; align-items: center; }
@@ -10,6 +11,13 @@
 .identity-editor { font-size: .9rem; }
 .identity-editor summary { color: var(--navy-700); cursor: pointer; }
 .identity-form { max-width: 28rem; padding: .9rem; background: #f8faff; border: 1px solid var(--line); border-radius: .75rem; }
+.management-tabs { gap: .4rem; border-bottom: 0; }
+.management-tabs .nav-link { min-height: 44px; padding: .65rem .9rem; border: 1px solid var(--line); border-radius: .65rem; background: #fff; color: var(--navy-900); font-weight: 600; }
+.management-tabs .nav-link:hover, .management-tabs .nav-link:focus-visible { border-color: var(--brand); background: #f8faff; }
+.management-tabs .nav-link.active { border-color: var(--navy-900); background: var(--navy-900); color: #fff; }
+.management-tabs-heading { flex: 0 0 100%; padding: .45rem .25rem .1rem; color: var(--navy-700); font-size: .82rem; font-weight: 700; }
+.management-tabs-heading--secondary { margin-top: .35rem; border-top: 1px solid var(--line); }
+.management-tabs .nav-item { flex: 0 1 auto; }
 .bracket-groups { display:flex; gap:1rem; overflow-x:auto; padding-bottom:.5rem; }
 .bracket-group-card { min-width:220px; flex:1 0 220px; padding:1rem; border:1px solid var(--line); border-radius:.75rem; background:#f8faff; }
 .bracket-team { padding:.45rem .65rem; border-bottom:1px solid var(--line); }
@@ -18,7 +26,7 @@
 .bracket-scroll { overflow-x:auto; padding:.5rem .25rem 1rem; }
 .bracket-columns { display:flex; gap:1.25rem; min-width:max-content; align-items:flex-start; }
 .bracket-column { width:250px; display:grid; gap:.75rem; align-content:center; }
-.bracket-match-card { min-height:96px; padding:.75rem; border:1px solid var(--line); border-left:.35rem solid #0b3e7b; border-radius:.75rem; background:#fff; }
+.bracket-match-card { min-height:96px; padding:.75rem; border:1px solid var(--line); border-left:.35rem solid var(--navy-700); border-radius:.75rem; background:#fff; }
 .bracket-match-card div { display:flex; justify-content:space-between; gap:.5rem; }
 .legend-dot { display:inline-block; width:.75rem; height:.75rem; border-radius:50%; margin-right:.35rem; }
 .legend-qualified { background:#198754; }
@@ -27,7 +35,14 @@
 .danger-zone .btn { min-height: 44px; }
 .progress-next { display: flex; flex-direction: column; gap: .35rem; padding: 1rem; border: 1px solid var(--line); border-radius: .75rem; color: inherit; text-decoration: none; }
 .progress-next:hover, .progress-next:focus-visible { border-color: var(--brand); background: #f8faff; }
+.progress-next { min-height: 44px; border-left: .3rem solid var(--brand); }
+.progress-next:focus-visible { outline: 3px solid var(--navy-900); outline-offset: 2px; }
 
 .upload-preview { display:block; max-width:9rem; max-height:9rem; object-fit:contain; border-radius:.5rem; }
 .round-team-logo { width:2.75rem; height:2.75rem; object-fit:contain; border-radius:50%; background:#fff; padding:.2rem; }
 .round-team { display:inline-flex; align-items:center; gap:.5rem; }
+
+@media (max-width: 575.98px) {
+    .management-tabs .nav-item { flex: 1 1 calc(50% - .4rem); }
+    .management-tabs .nav-link { width: 100%; text-align: left; }
+}

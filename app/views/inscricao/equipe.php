@@ -11,8 +11,17 @@
 </head>
 <body>
     <?php require dirname(__DIR__) . '/layouts/navbar.php'; ?>
+    <?php
+        $itensNavegacao = [
+            ['texto' => 'Meus campeonatos inscritos', 'url' => BASE_URL . '/meus-campeonatos'],
+            ['texto' => $campeonato['nome'], 'url' => BASE_URL . '/inscricao/' . rawurlencode($token)],
+            ['texto' => 'Inscrição da equipe'],
+        ];
+        $destinoVoltar = BASE_URL . '/meus-campeonatos';
+        $textoDestinoVoltar = 'meus campeonatos inscritos';
+        require dirname(__DIR__) . '/layouts/navegacao-interna.php';
+    ?>
     <main class="container py-4 py-lg-5">
-        <a class="small text-decoration-none" href="<?= BASE_URL ?>/meus-campeonatos"><i class="bi bi-arrow-left me-1"></i>Meus campeonatos inscritos</a>
         <section class="registration-card mt-3">
             <header class="registration-header">
                 <p class="text-uppercase small mb-1">Inscrição da equipe</p>

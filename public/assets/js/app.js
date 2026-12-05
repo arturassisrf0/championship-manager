@@ -12,6 +12,7 @@
         initializeDrawAnimation();
         initializeMatchSheet();
         initializeManagement();
+        initializeManagementTabs();
     }
 
     function initializeLoginForm() {
@@ -137,10 +138,10 @@
             formatHelp.textContent = format === 'PONTOS_CORRIDOS'
                 ? 'Todos os times se enfrentam e a classificação define o campeão.'
                 : format === 'FASE_GRUPOS'
-                    ? 'Os times jogam dentro dos grupos; o primeiro de cada grupo vence.'
+                    ? 'Os times jogam contra os outros do mesmo grupo. A tabela mostra a classificação.'
                     : format === 'MATA_MATA'
-                        ? 'Cada derrota elimina o time. Use 2, 4, 8 ou 16 times para formar uma chave completa.'
-                        : 'Os times disputam grupos e os dois primeiros de cada grupo avançam para o mata-mata.';
+                        ? 'Quem perder é eliminado. É preciso ter 2, 4, 8 ou 16 times.'
+                        : 'Primeiro, os times jogam em grupos. Depois, os melhores avançam para as partidas eliminatórias.';
         }
 
         groupSelect.dataset.valorInicial = groupSelect.value;
@@ -184,6 +185,13 @@
         const list = document.getElementById('lista-locais-cadastro');
         const button = document.querySelector('[data-adicionar-local]');
         if (!list || !button) return;
+
+        list.addEventListener('click', function (event) {
+            const remover = event.target.closest('[data-remover-local]');
+            if (!remover) return;
+            remover.closest('[data-local-row]').remove();
+        });
+
         button.addEventListener('click', function () {
             const index = list.querySelectorAll('[data-local-row]').length;
             const row = document.createElement('div');
@@ -192,7 +200,8 @@
             row.innerHTML = [
                 '<div class="col-md-5"><label class="form-label small" for="local-nome-' + index + '">Nome do local</label><input class="form-control" id="local-nome-' + index + '" name="local_nome[]" placeholder="Ex.: Ginásio Municipal"></div>',
                 '<div class="col-md-5"><label class="form-label small" for="local-endereco-' + index + '">Endereço</label><input class="form-control" id="local-endereco-' + index + '" name="local_endereco[]" placeholder="Rua, número"></div>',
-                '<div class="col-md-2"><label class="form-label small" for="local-ordem-' + index + '">Ordem</label><input class="form-control" id="local-ordem-' + index + '" name="local_ordem[]" type="number" min="1" value="' + (index + 1) + '"></div>'
+                '<div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-secondary w-100" type="button" data-remover-local aria-label="Remover este local"><i class="bi bi-trash" aria-hidden="true"></i><span class="d-md-none ms-1">Remover</span></button></div>',
+                '<input type="hidden" name="local_ordem[]" data-local-ordem value="' + (index + 1) + '">'
             ].join('');
             list.append(row);
         });
@@ -204,34 +213,67 @@
         const addButton = document.getElementById('adicionar-atleta');
         if (!teamList || !teamTemplate || !addButton) return;
         initializeCpfMasks();
+        let proximoIndice = teamList.querySelectorAll('[data-atleta-row]').length;
 
         addButton.addEventListener('click', function () {
-            const clone = teamTemplate.content.cloneNode(true);
-            const index = teamList.querySelectorAll('[data-atleta-row]').length;
-            clone.querySelectorAll('[data-label]').forEach(function (label) {
-                const field = label.parentElement.querySelector('input, select');
-                const id = 'atleta-' + label.dataset.label + '-' + index;
-                label.htmlFor = id;
-                field.id = id;
-            });
-            teamList.append(clone);
-            initializeCpfMasks();
-            atualizarNumeros();
+            adicionarLinhaAtleta(teamList, teamTemplate, proximoIndice);
+            proximoIndice++;
         });
 
         teamList.addEventListener('click', function (event) {
-            const button = event.target.closest('[data-remover-atleta]');
-            if (button && teamList.querySelectorAll('[data-atleta-row]').length > 1) {
-                button.closest('[data-atleta-row]').remove();
-                atualizarNumeros();
-            }
+            removerLinhaAtleta(event, teamList);
         });
 
-        function atualizarNumeros() {
-            teamList.querySelectorAll('[data-atleta-row]').forEach(function (row, index) {
-                row.querySelector('[data-numero-atleta]').textContent = index + 1;
-            });
-        }
+        atualizarNumerosAtletas(teamList);
+    }
+
+    function adicionarLinhaAtleta(teamList, teamTemplate, index) {
+        const clone = teamTemplate.content.cloneNode(true);
+        clone.querySelectorAll('[data-label]').forEach(function (label) {
+            const field = label.parentElement.querySelector('input, select');
+            const id = 'atleta-' + label.dataset.label + '-' + index;
+            label.htmlFor = id;
+            field.id = id;
+        });
+        const novaLinha = clone.querySelector('[data-atleta-row]');
+        const titulo = novaLinha.querySelector('[data-titulo-atleta]');
+        const tituloId = 'titulo-atleta-' + index;
+        titulo.id = tituloId;
+        novaLinha.setAttribute('aria-labelledby', tituloId);
+        teamList.append(clone);
+        initializeCpfMasks();
+        atualizarNumerosAtletas(teamList);
+        novaLinha.querySelector('[name="atleta_nome[]"]').focus();
+    }
+
+    function removerLinhaAtleta(event, teamList) {
+        if (!(event.target instanceof Element)) return;
+        const button = event.target.closest('[data-remover-atleta]');
+        const rows = Array.from(teamList.querySelectorAll('[data-atleta-row]'));
+        if (!button || rows.length <= 1) return;
+        const row = button.closest('[data-atleta-row]');
+        const index = rows.indexOf(row);
+        if (index < 0) return;
+        row.remove();
+        atualizarNumerosAtletas(teamList);
+        const remainingRows = teamList.querySelectorAll('[data-atleta-row]');
+        const focusRow = remainingRows[Math.min(index, remainingRows.length - 1)];
+        const nameField = focusRow.querySelector('[name="atleta_nome[]"]');
+        if (nameField) nameField.focus();
+    }
+
+    function atualizarNumerosAtletas(teamList) {
+        const rows = Array.from(teamList.querySelectorAll('[data-atleta-row]'));
+        rows.forEach(function (row, index) {
+            row.querySelector('[data-numero-atleta]').textContent = index + 1;
+            const title = row.querySelector('[data-titulo-atleta]');
+            const titleId = 'titulo-atleta-' + index;
+            title.id = titleId;
+            row.setAttribute('aria-labelledby', titleId);
+            const removeButton = row.querySelector('[data-remover-atleta]');
+            removeButton.hidden = rows.length <= 1;
+            removeButton.setAttribute('aria-label', 'Remover atleta ' + (index + 1));
+        });
     }
 
     function initializeInscriptionTeamForm() {
@@ -466,11 +508,31 @@
             });
         });
 
-        const tabs = Array.from(document.querySelectorAll('[data-bs-toggle="tab"]'));
+    }
+
+    function initializeManagementTabs() {
+        const tabs = Array.from(document.querySelectorAll('[role="tab"][data-bs-toggle="tab"]'));
+        if (tabs.length === 0) return;
+
         tabs.forEach(function (element) {
             element.addEventListener('shown.bs.tab', function (event) {
                 const target = event.target.getAttribute('data-bs-target');
                 if (target) window.history.replaceState(null, '', target);
+            });
+        });
+
+        document.querySelectorAll('[data-management-tab]').forEach(function (link) {
+            link.addEventListener('click', function (event) {
+                event.preventDefault();
+                const target = link.dataset.managementTab;
+                const tab = tabs.find(function (element) {
+                    return element.getAttribute('data-bs-target') === target;
+                });
+                if (!tab || !window.bootstrap || !window.bootstrap.Tab) {
+                    console.error('Não foi possível abrir esta seção do campeonato.');
+                    return;
+                }
+                window.bootstrap.Tab.getOrCreateInstance(tab).show();
             });
         });
 

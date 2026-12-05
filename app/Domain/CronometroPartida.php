@@ -16,7 +16,7 @@ final class CronometroPartida
             $inicio = new \DateTimeImmutable($inicioAtual);
             $decorridos += max(0, $agora->getTimestamp() - $inicio->getTimestamp());
         }
-        $limite = max(60, $duracaoPeriodos) * 60;
+        $limite = max(1, $duracaoPeriodos) * 60;
         return min($limite, $decorridos);
     }
 

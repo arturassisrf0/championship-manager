@@ -24,6 +24,10 @@ class CompartilhamentoController extends BaseCampeonatoController
         if (!(new CampeonatosModel())->salvarTokenPublico($cid, (int) $_SESSION['usuario_id'], hash('sha256', $token)))
             $this->voltarComErro($cid, 'Não foi possível gerar o link público.');
         $_SESSION['links_publicos'][$cid] = BASE_URL . '/c/' . $token;
+        if (($_POST['acao'] ?? '') === 'abrir_telao') {
+            header('Location: ' . BASE_URL . '/tv/' . rawurlencode($token));
+            exit;
+        }
         $_SESSION['sucesso_gerenciamento'] = 'Link de visitantes gerado. Copie e guarde-o agora; ele nao sera exibido novamente depois desta sessao.';
         header('Location: ' . BASE_URL . '/campeonatos/' . $cid . '/gerenciar#compartilhar');
         exit;

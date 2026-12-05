@@ -22,6 +22,10 @@
     <?php
     require('layouts/navbar.php');
     ?>
+    <?php
+        $itensNavegacao = [['texto' => 'Meus campeonatos']];
+        require __DIR__ . '/layouts/navegacao-interna.php';
+    ?>
 
     <main id="conteudo-principal" class="container py-4 py-lg-5">
         <?php if (!empty($sucessoHome)): ?><div class="alert alert-success" role="status"><?= htmlspecialchars($sucessoHome, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
@@ -59,15 +63,9 @@
                     <?php endif; ?>
                 </section>
 
-                <section class="painel mt-4">
-                    <h2 class="painel-titulo">Como começar</h2>
-                    <ol class="passos mb-0">
-                        <li>Crie o campeonato com nome e datas.</li>
-                        <li>Volte para a pagina inicial e clique em "gerenciar"</li>
-                        <li>Cadastre os times e os atletas.</li>
-                        <li>Monte as rodadas e as partidas.</li>
-                        <li>Registre gols e cartões durante os jogos.</li>
-                    </ol>
+                <section class="painel mt-4" aria-labelledby="dica-organizacao">
+                    <h2 class="painel-titulo" id="dica-organizacao">Um passo de cada vez</h2>
+                    <p class="mb-0">Use o botão destacado em cada campeonato. Ele leva direto ao próximo passo e explica o que fazer.</p>
                 </section>
             </aside>
         </div>

@@ -9,9 +9,18 @@
 </head>
 <body class="draw-page">
     <?php require dirname(__DIR__) . '/layouts/navbar.php'; ?>
+    <?php
+        $itensNavegacao = [
+            ['texto' => 'Meus campeonatos', 'url' => BASE_URL . '/home'],
+            ['texto' => $campeonato['nome'], 'url' => BASE_URL . '/campeonatos/' . (int) $campeonatoId . '/gerenciar'],
+            ['texto' => 'Sorteio'],
+        ];
+        $destinoVoltar = BASE_URL . '/campeonatos/' . (int) $campeonatoId . '/gerenciar';
+        $textoDestinoVoltar = $campeonato['nome'];
+        require dirname(__DIR__) . '/layouts/navegacao-interna.php';
+    ?>
     <?php $usaGrupos = in_array($campeonato['formato'] ?? 'PONTOS_CORRIDOS', ['FASE_GRUPOS', 'GRUPOS_MATA_MATA'], true); ?>
     <main class="container py-4 py-lg-5">
-        <a href="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/gerenciar" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Voltar ao gerenciamento</a>
         <section class="draw-card mt-3">
             <div class="draw-icon"><i class="bi bi-shuffle" aria-hidden="true"></i></div>
             <p class="text-uppercase text-secondary small fw-semibold mb-1">Sorteio aleatório</p>

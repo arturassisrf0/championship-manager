@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="60">
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($campeonato['nome'], ENT_QUOTES, 'UTF-8') ?> | Acompanhar campeonato</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"><link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/home.css"><link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/publico.css">
 </head>
@@ -11,8 +11,14 @@
         <header class="public-hero">
             <?php if (!empty($campeonato['imagem_url'])): ?><img class="championship-logo" src="<?= htmlspecialchars($campeonato['imagem_url'], ENT_QUOTES, 'UTF-8') ?>" alt="Emblema de <?= htmlspecialchars($campeonato['nome'], ENT_QUOTES, 'UTF-8') ?>" referrerpolicy="no-referrer"><?php endif; ?>
             <div><p class="text-uppercase small text-white-50 mb-1">Acompanhamento público</p><h1><?= htmlspecialchars($campeonato['nome'], ENT_QUOTES, 'UTF-8') ?></h1><p class="mb-0"><?= htmlspecialchars($campeonato['categoria'] ?? 'Livre', ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($campeonato['local'], ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($campeonato['status'], ENT_QUOTES, 'UTF-8') ?></p></div>
-            <a class="btn btn-outline-light ms-lg-auto" href="<?= BASE_URL ?>/tv/<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>"><i class="bi bi-tv me-1"></i>Modo telão</a>
         </header>
+        <section class="tv-access-bar tv-access-bar-public mt-3" aria-label="Acesso ao telão">
+            <a class="btn btn-warning btn-lg tv-access-button" href="<?= BASE_URL ?>/tv/<?= rawurlencode($token) ?>" target="_blank" rel="noopener"><i class="bi bi-tv" aria-hidden="true"></i> Abrir telão</a>
+            <button class="btn btn-outline-light" type="button" data-copy-url="<?= htmlspecialchars(BASE_URL . '/tv/' . $token, ENT_QUOTES, 'UTF-8') ?>">Copiar link do telão</button>
+            <button class="btn btn-outline-light" type="button" data-fullscreen>Tela cheia</button>
+            <span class="small">Mostra o placar ao vivo em uma TV ou projetor.</span>
+            <span class="small" data-tv-feedback role="status" aria-live="polite"></span>
+        </section>
 
         <?php if (!empty($campeonato['regulamento_nome'])): ?>
             <a class="btn btn-primary mt-3" href="<?= BASE_URL ?>/c/<?= rawurlencode($token) ?>/regulamento"><i class="bi bi-download me-1" aria-hidden="true"></i>Baixar regulamento</a>
@@ -48,5 +54,6 @@
             </div><?php endforeach; ?>
         </section>
     </main>
+    <script src="<?= BASE_URL ?>/assets/js/televisao.js"></script>
 </body>
 </html>
