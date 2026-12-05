@@ -233,37 +233,15 @@ class TimesModel
 
         try {
             $pdo->beginTransaction();
-
-            $stmtTime = $pdo->prepare(
-                'INSERT INTO tb_times (id_campeonato, nome, imagem_url)
-                 VALUES (:id_campeonato, :nome, :imagem_url) RETURNING id'
+            $idTime = $this->registrarComAtletasNaTransacao(
+                $pdo,
+                $idCampeonato,
+                $nome,
+                $atletas,
+                $imagemUrl
             );
-            $stmtTime->execute([':id_campeonato' => $idCampeonato, ':nome' => $nome, ':imagem_url' => $imagemUrl]);
-            $idTime = (int) $stmtTime->fetchColumn();
-
-            $stmtAtleta = $pdo->prepare('INSERT INTO tb_atletas (nome, cpf, data_nascimento) VALUES (:nome, :cpf, :data_nascimento) RETURNING id');
-            $stmtVinculo = $pdo->prepare(
-                'INSERT INTO tb_time_atletas (id_time, id_atleta, numero, posicao)
-                 VALUES (:id_time, :id_atleta, :numero, :posicao)'
-            );
-
-            foreach ($atletas as $atleta) {
-                $stmtAtleta->execute([
-                    ':nome' => $atleta['nome'],
-                    ':cpf' => $atleta['cpf'],
-                    ':data_nascimento' => $atleta['data_nascimento'],
-                ]);
-                $idAtleta = (int) $stmtAtleta->fetchColumn();
-
-                $stmtVinculo->execute([
-                    ':id_time' => $idTime,
-                    ':id_atleta' => $idAtleta,
-                    ':numero' => $atleta['numero'],
-                    ':posicao' => $atleta['posicao'],
-                ]);
-            }
-
             $pdo->commit();
+
             return $idTime;
         } catch (PDOException $e) {
             if ($pdo->inTransaction()) {
@@ -271,6 +249,61 @@ class TimesModel
             }
             error_log('Erro ao registrar time e atletas: ' . $e->getMessage());
             return false;
+        }
+    }
+
+    public function registrarComAtletasNaTransacao(
+        PDO $pdo,
+        int $idCampeonato,
+        string $nome,
+        array $atletas,
+        string $imagemUrl = ''
+    ): int {
+        if (!$pdo->inTransaction()) {
+            throw new \LogicException('A gravação de time requer uma transação ativa.');
+        }
+
+        $stmtTime = $pdo->prepare(
+            'INSERT INTO tb_times (id_campeonato, nome, imagem_url)
+             VALUES (:id_campeonato, :nome, :imagem_url) RETURNING id'
+        );
+        $stmtTime->execute([
+            ':id_campeonato' => $idCampeonato,
+            ':nome' => $nome,
+            ':imagem_url' => $imagemUrl,
+        ]);
+        $idTime = (int) $stmtTime->fetchColumn();
+
+        $this->inserirAtletasDoTime($pdo, $idTime, $atletas);
+
+        return $idTime;
+    }
+
+    private function inserirAtletasDoTime(PDO $pdo, int $idTime, array $atletas): void
+    {
+        $stmtAtleta = $pdo->prepare(
+            'INSERT INTO tb_atletas (nome, cpf, data_nascimento)
+             VALUES (:nome, :cpf, :data_nascimento) RETURNING id'
+        );
+        $stmtVinculo = $pdo->prepare(
+            'INSERT INTO tb_time_atletas (id_time, id_atleta, numero, posicao)
+             VALUES (:id_time, :id_atleta, :numero, :posicao)'
+        );
+
+        foreach ($atletas as $atleta) {
+            $stmtAtleta->execute([
+                ':nome' => $atleta['nome'],
+                ':cpf' => $atleta['cpf'],
+                ':data_nascimento' => $atleta['data_nascimento'],
+            ]);
+            $idAtleta = (int) $stmtAtleta->fetchColumn();
+
+            $stmtVinculo->execute([
+                ':id_time' => $idTime,
+                ':id_atleta' => $idAtleta,
+                ':numero' => $atleta['numero'],
+                ':posicao' => $atleta['posicao'],
+            ]);
         }
     }
 }

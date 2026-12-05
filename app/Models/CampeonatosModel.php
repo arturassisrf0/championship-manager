@@ -7,6 +7,10 @@ use PDOException;
 
 class CampeonatosModel
 {
+    public function __construct(private ?PDO $conexaoInjetada = null)
+    {
+    }
+
     public function finalizar(int $idCampeonato, int $idOrganizador): bool
     {
         global $pdo;
@@ -288,10 +292,8 @@ class CampeonatosModel
         ?string $dataReferencia = null,
         array $criterios = []
     ): int|false {
-        global $pdo;
-
         try {
-            $stmt = $pdo->prepare(
+            $stmt = $this->conexaoDeRegistro()->prepare(
                 "INSERT INTO tb_campeonatos (nome, data_inicio, data_fim, status, id_organizador, local, descricao, imagem_url, formato, turnos, quantidade_grupos, classificados_por_grupo, categoria, data_referencia, criterios_desempate)
                  VALUES (:nome, :data_inicio, :data_fim, 'PLANEJADO', :id_organizador, :local, :descricao, :imagem_url, :formato, :turnos, :quantidade_grupos, :classificados_por_grupo, :categoria, :data_referencia, CAST(:criterios AS JSONB))
                  RETURNING id"
@@ -318,6 +320,20 @@ class CampeonatosModel
             error_log('Erro ao cadastrar campeonato: ' . $e->getMessage());
             return false;
         }
+    }
+
+    private function conexaoDeRegistro(): PDO
+    {
+        if ($this->conexaoInjetada instanceof PDO) {
+            return $this->conexaoInjetada;
+        }
+
+        global $pdo;
+        if (!$pdo instanceof PDO) {
+            throw new \RuntimeException('A conexão do banco não está disponível.');
+        }
+
+        return $pdo;
     }
 
     public function contarPorOrganizadorEStatus(int $idOrganizador, string $status): int|false

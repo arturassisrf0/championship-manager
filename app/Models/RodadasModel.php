@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Domain\GeradorDeChaves;
+use App\Domain\FormatoCompeticao;
 use PDO;
 use PDOException;
 
@@ -76,7 +77,13 @@ class RodadasModel
             $gruposRecebidos = array_keys($quantidadesPorGrupo);
             sort($gruposRecebidos);
             if ($gruposDosTimes === [] || $idsAtribuidos !== $idsEsperados || $gruposRecebidos !== $gruposEsperados
-                || min($quantidadesPorGrupo) < 1 || max($quantidadesPorGrupo) > $limiteMaximoGrupo) return false;
+                || min($quantidadesPorGrupo) < 3 || max($quantidadesPorGrupo) > $limiteMaximoGrupo) return false;
+            if (!FormatoCompeticao::quantidadeEquipesCompativel(
+                $formato,
+                count($idsTimes),
+                $quantidadeGrupos,
+                (int) ($campeonato['classificados_por_grupo'] ?? 2)
+            )) return false;
 
             $timesPorGrupo = array_fill_keys($gruposEsperados, []);
             foreach ($gruposDosTimes as $idTime => $grupo) {
