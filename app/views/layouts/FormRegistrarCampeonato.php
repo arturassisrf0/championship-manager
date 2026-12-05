@@ -107,7 +107,7 @@
                     </section>
 
                     <details class="optional-settings mb-4" <?= !empty($erro) ? 'open' : '' ?>>
-                        <summary>Mais opções (se precisar)</summary>
+                        <summary>Configurações avançadas (opcional)</summary>
                         <p class="form-text mt-2">Você pode deixar esta parte como está e preencher depois.</p>
 
                         <div class="row g-3 mb-3">

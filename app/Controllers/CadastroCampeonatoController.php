@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Core\UploadImagem;
 use App\Domain\CategoriaSub;
 use App\Domain\CriteriosDesempate;
+use App\Domain\FormatoCompeticao;
 use App\Domain\ModeloDescricao;
 use App\Models\CampeonatosModel;
 use App\Models\LocaisModel;
@@ -86,13 +87,13 @@ class CadastroCampeonatoController extends BaseCampeonatoController
             $nome === '' || mb_strlen($nome, 'UTF-8') > 255
             || mb_strlen($local, 'UTF-8') > 255 || mb_strlen($descricao, 'UTF-8') > 10000
             || !$inicioValido || !$fimValido
-            || !in_array($formato, ['PONTOS_CORRIDOS', 'FASE_GRUPOS', 'MATA_MATA', 'GRUPOS_MATA_MATA'], true)
+            || !FormatoCompeticao::valido($formato)
             || !in_array($turnos, [1, 2], true)
             || !is_int($quantidadeGrupos) || $quantidadeGrupos < 1 || $quantidadeGrupos > 8
             || !is_int($classificadosPorGrupo) || $classificadosPorGrupo < 1
             || !CategoriaSub::valida($categoria)
             || $dataReferencia === ''
-            || ($formato === 'GRUPOS_MATA_MATA' && (!in_array($quantidadeGrupos, [2, 4, 8], true) || $classificadosPorGrupo < 1))
+            || !FormatoCompeticao::gruposMataMataValidos($formato, (int) $quantidadeGrupos)
         ) {
             $_SESSION['erro_campeonato'] = 'Confira o nome, o local, a descrição e as datas informadas.';
             header('Location: ' . BASE_URL . '/registrar-campeonato');
