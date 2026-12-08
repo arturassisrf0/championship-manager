@@ -29,8 +29,8 @@
         <section class="registration-card" aria-labelledby="form-time-title">
             <header class="registration-header">
                 <p class="text-uppercase small mb-1 text-white-50"><i class="bi bi-people me-1" aria-hidden="true"></i><?= htmlspecialchars($campeonato['nome'], ENT_QUOTES, 'UTF-8') ?></p>
-                <h1 id="form-time-title">Cadastrar time e atletas</h1>
-                <p class="mb-0 mt-2 text-white-50">Cadastre o time e pelo menos um atleta. Camisa é opcional.</p>
+                <h1 id="form-time-title">Cadastro opcional pelo organizador</h1>
+                <p class="mb-0 mt-2 text-white-50">Normalmente, as equipes usam o link de inscrição. Use este formulário somente para cadastrar uma equipe diretamente.</p>
             </header>
 
             <div class="registration-body">

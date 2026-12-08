@@ -162,7 +162,7 @@
                         </div>
                     </details>
 
-                    <p class="text-secondary mt-3 mb-4">Depois de criar, você poderá adicionar os times e seguir o próximo passo indicado.</p>
+                    <p class="text-secondary mt-3 mb-4">Após criar o campeonato, um link de inscrição será gerado para as equipes cadastrarem os próprios times e atletas.</p>
                     <div class="d-flex flex-wrap justify-content-between gap-2 border-top pt-3">
                         <a class="btn btn-outline-secondary" href="<?= BASE_URL ?>/home">Voltar para meus campeonatos</a>
                         <button class="btn btn-accent btn-lg" type="submit"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Criar campeonato</button>

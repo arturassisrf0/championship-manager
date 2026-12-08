@@ -77,9 +77,9 @@
             <h2 class="h3" id="proximo-passo-titulo">Próximo passo</h2>
             <p class="small text-secondary"><?= htmlspecialchars($textoFormato, ENT_QUOTES, 'UTF-8') ?></p>
             <?php if (count($times) < 2): ?>
-                <a class="progress-next" href="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/times/novo">
-                    <strong>1. Cadastre pelo menos dois times</strong>
-                    <span>Com dois times, você poderá montar as partidas.</span>
+                <a class="progress-next" href="#inscricoes" data-management-tab="#inscricoes">
+                    <strong>1. Compartilhe o link de inscrição</strong>
+                    <span>As equipes cadastrarão seus próprios times e atletas. O cadastro manual pelo organizador é opcional.</span>
                 </a>
             <?php elseif ($rodadas === []): ?>
                 <a class="progress-next" href="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/sorteio">
@@ -159,7 +159,7 @@
             <?php if ($times === false): ?>
                 <div class="alert alert-danger mb-0">Não foi possível carregar os times.</div>
             <?php elseif ($times === []): ?>
-                <div class="text-center text-secondary py-4"><p class="mb-3">Ainda não há times neste campeonato. Cadastre o primeiro para começar.</p><a class="btn btn-primary" href="<?= BASE_URL ?>/campeonatos/<?= (int) $campeonatoId ?>/times/novo"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Cadastrar time e atletas</a></div>
+                <div class="text-center text-secondary py-4"><p class="mb-3">Ainda não há times confirmados. Compartilhe o link de inscrição ou, se necessário, cadastre uma equipe diretamente.</p><a class="btn btn-outline-primary me-2" href="#inscricoes" data-management-tab="#inscricoes">Abrir link de inscrição</a><a class="btn btn-primary" href="<?= BASE_URL ?>/campeonatos/<?= (int) $campeonatoId ?>/times/novo"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Cadastro opcional pelo organizador</a></div>
             <?php else: ?>
                 <div class="row g-3">
                     <?php foreach ($times as $time): ?>
@@ -483,8 +483,8 @@
             </div>
             <div class="tab-pane fade" id="inscricoes" role="tabpanel" aria-labelledby="tab-inscricoes" tabindex="0">
                 <section class="management-card mb-4">
-                    <h2 class="h3">Link de inscrição</h2>
-                    <p class="text-secondary">A equipe poderá fazer login, cadastrar o time e enviar os atletas.</p>
+                    <h2 class="h3">Link de inscrição das equipes</h2>
+                    <p class="text-secondary">As equipes fazem login, cadastram o time e os atletas e enviam a inscrição. O organizador confirma ou recusa.</p>
                     <form method="post" action="<?= BASE_URL ?>/campeonatos/<?= (int)$campeonatoId ?>/link-inscricao">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                         <div class="row g-3">

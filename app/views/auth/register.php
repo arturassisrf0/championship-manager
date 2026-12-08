@@ -26,7 +26,7 @@
                 <div class="mx-auto auth-inner">
                     <img src="<?= BASE_URL ?>/assets/img/logo-12campeonatos3.webP" alt="1-2 Campeonatos" class="brand-logo brand-logo-mobile d-lg-none mb-4">
                     <h1 id="register-title" class="display-6 fw-bold mb-1">Criar conta</h1>
-                    <p class="auth-description mb-4">Cadastre-se para organizar seus campeonatos.</p>
+                    <p class="auth-description mb-4">Organize campeonatos ou inscreva sua equipe por um link.</p>
                     <?php if (!empty($erro)): ?>
                         <p class="alert alert-danger" role="alert"><?= htmlspecialchars($erro, ENT_QUOTES, 'UTF-8') ?></p>
                     <?php endif; ?>

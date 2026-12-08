@@ -44,11 +44,17 @@ final class InscricaoController extends BaseCampeonatoController
             echo 'Não foi possível abrir a inscrição.';
             return;
         }
+        $atletas = $model->listarAtletas((int) $inscricao['id']);
+        if (!is_array($atletas)) {
+            http_response_code(500);
+            echo 'Não foi possível carregar os atletas da inscrição. Verifique se as migrações do banco de dados estão atualizadas.';
+            return;
+        }
         $this->garantirTokenCsrf();
         $this->view('inscricao/equipe', [
             'campeonato' => $campeonato,
             'inscricao' => $inscricao,
-            'atletas' => $model->listarAtletas((int) $inscricao['id']),
+            'atletas' => $atletas,
             'token' => $token,
             'csrfToken' => $_SESSION['csrf_token'],
             'erros' => $_SESSION['erros_inscricao'] ?? [],
@@ -64,6 +70,9 @@ final class InscricaoController extends BaseCampeonatoController
         if (!is_array($campeonato)) {
             http_response_code(404);
             return;
+        }
+        if ($this->inscricaoExpirada($campeonato)) {
+            $this->renderErroInscricao($token, ['geral' => 'O prazo para esta inscrição terminou.']);
         }
         if (!$this->validarTokenCsrf()) {
             $this->renderErroInscricao($token, ['geral' => 'A sessão expirou. Tente novamente.']);
@@ -114,6 +123,9 @@ final class InscricaoController extends BaseCampeonatoController
             http_response_code(404);
             return;
         }
+        if ($this->inscricaoExpirada($campeonato)) {
+            $this->renderErroInscricao($token, ['geral' => 'O prazo para esta inscrição terminou.']);
+        }
         if (!$this->validarTokenCsrf()) {
             $this->renderErroInscricao($token, ['geral' => 'A sessão expirou. Tente novamente.']);
             return;
@@ -159,6 +171,9 @@ final class InscricaoController extends BaseCampeonatoController
         if (!is_array($campeonato)) {
             http_response_code(404);
             return;
+        }
+        if ($this->inscricaoExpirada($campeonato)) {
+            $this->renderErroInscricao($token, ['geral' => 'O prazo para esta inscrição terminou.']);
         }
         if (!$this->validarTokenCsrf()) {
             $this->renderErroInscricao($token, ['geral' => 'A sessão expirou. Tente novamente.']);
@@ -420,7 +435,8 @@ final class InscricaoController extends BaseCampeonatoController
 
     private function validarFormulario(array $dados, array $campeonato, int $idInscricao): array
     {
-        $nome = trim((string) ($dados['nome_time'] ?? ''));
+        $nomeEnviado = $dados['nome_time'] ?? '';
+        $nome = is_string($nomeEnviado) ? trim($nomeEnviado) : '';
         $nomes = $dados['atleta_nome'] ?? [];
         $numeros = $dados['atleta_numero'] ?? [];
         $posicoes = $dados['atleta_posicao'] ?? [];
@@ -428,28 +444,58 @@ final class InscricaoController extends BaseCampeonatoController
         $datas = $dados['atleta_data_nascimento'] ?? [];
         $erros = [];
         if ($nome === '' || mb_strlen($nome, 'UTF-8') > 255) {
-            $erros['nome_time'] = 'Informe o nome do time.';
+            $erros['nome_time'] = 'Informe o nome do time, com até 255 caracteres.';
         }
-        if (!is_array($nomes) || !is_array($numeros) || !is_array($posicoes)) {
-            $erros['atletas'] = 'Informe os atletas do time.';
+        if (
+            !is_array($nomes)
+            || !is_array($numeros)
+            || !is_array($posicoes)
+            || !is_array($cpfs)
+            || !is_array($datas)
+        ) {
+            if (!isset($dados['consentimento_lgpd'])) {
+                $erros['consentimento'] = 'Você precisa aceitar o uso dos dados da equipe.';
+            }
+            return [
+                'erro' => 'Confira os dados destacados.',
+                'erros' => array_merge($erros, ['atletas' => 'Confira os dados dos atletas e tente novamente.']),
+                'nome' => $nome,
+                'atletas' => [],
+                'avisos_categoria' => [],
+            ];
         }
         $atletas = [];
         $numerosUsados = [];
         $cpfsUsados = [];
         $avisosCategoria = [];
-        foreach (is_array($nomes) ? $nomes : [] as $indice => $nomeAtleta) {
-            $nomeAtleta = trim((string) $nomeAtleta);
-            $numeroTexto = trim((string) ($numeros[$indice] ?? ''));
+        foreach ($nomes as $indice => $nomeAtleta) {
+            $numeroEnviado = $numeros[$indice] ?? '';
+            $posicaoEnviada = $posicoes[$indice] ?? '';
+            $cpfEnviado = $cpfs[$indice] ?? '';
+            $dataEnviada = $datas[$indice] ?? '';
+            if (
+                !is_string($nomeAtleta)
+                || !is_string($numeroEnviado)
+                || !is_string($posicaoEnviada)
+                || !is_string($cpfEnviado)
+                || !is_string($dataEnviada)
+            ) {
+                $erros['atletas'] = 'Confira os dados de cada atleta e tente novamente.';
+                continue;
+            }
+            $nomeAtleta = trim($nomeAtleta);
+            $numeroTexto = trim($numeroEnviado);
             $numero = $numeroTexto === '' ? null : filter_var($numeroTexto, FILTER_VALIDATE_INT);
-            $posicao = (string) ($posicoes[$indice] ?? '');
-            $cpf = Cpf::apenasDigitos((string) ($cpfs[$indice] ?? ''));
-            $dataNascimento = (string) ($datas[$indice] ?? '');
+            $posicao = $posicaoEnviada;
+            $cpf = Cpf::apenasDigitos($cpfEnviado);
+            $dataNascimento = $dataEnviada;
             $dataObjeto = \DateTimeImmutable::createFromFormat('!Y-m-d', $dataNascimento);
             $dataValida = $dataObjeto !== false && $dataObjeto->format('Y-m-d') === $dataNascimento;
             if ($nomeAtleta === '' && $numeroTexto === '' && $cpf === '') {
                 continue;
             }
-            if ($nomeAtleta === '' || ($numeroTexto !== '' && ($numero === false || $numero < 1 || $numero > 99))
+            if ($nomeAtleta === '' || mb_strlen($nomeAtleta, 'UTF-8') > 255
+                || ($numeroTexto !== '' && ($numero === false || $numero < 1 || $numero > 99))
                 || !in_array($posicao, ['Goleiro', 'Fixo', 'Ala', 'Pivô'], true)
                 || !Cpf::valida($cpf) || !$dataValida) {
                 $erros['atletas'] = 'Confira nome, CPF, data de nascimento, camisa opcional e posição de cada atleta.';

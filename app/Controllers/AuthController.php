@@ -279,6 +279,9 @@ class AuthController extends Controller
     {
         $this->garantirTokenCsrf();
         $dados = $_SESSION['dados_registro'] ?? [];
+        if ($dados === [] && !empty($_SESSION['redir_inscricao'])) {
+            $dados['perfil'] = PerfilUsuario::EQUIPE;
+        }
         $erros = $_SESSION['erros_registro'] ?? [];
         $erro = $_SESSION['erro_registro'] ?? ($erros['csrf'] ?? null);
         unset($_SESSION['erro_registro'], $_SESSION['dados_registro'], $_SESSION['erros_registro']);

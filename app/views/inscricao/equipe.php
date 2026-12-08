@@ -29,8 +29,18 @@
                 <p class="mb-0"><?= htmlspecialchars(\App\Domain\StatusInscricao::etiqueta($inscricao['status']), ENT_QUOTES, 'UTF-8') ?></p>
             </header>
             <div class="registration-body">
+                <div class="alert alert-info" role="note">
+                    <strong>O que fazer:</strong>
+                    preencha os dados do time e de cada atleta, aceite o uso dos dados e clique em <strong>Salvar rascunho</strong>.
+                    Depois, clique em <strong>Enviar inscrição</strong> para encaminhar ao organizador.
+                    O time só será incluído no campeonato após a confirmação do organizador.
+                    <?php if ((float) $campeonato['valor_inscricao'] > 0): ?>
+                        O valor é R$ <?= number_format((float) $campeonato['valor_inscricao'], 2, ',', '.') ?>; anexe o comprovante antes de enviar.
+                    <?php endif; ?>
+                </div>
                 <?php if (!empty($_SESSION['sucesso_inscricao'])): ?><div class="alert alert-success" role="status"><?= htmlspecialchars($_SESSION['sucesso_inscricao'], ENT_QUOTES, 'UTF-8') ?></div><?php unset($_SESSION['sucesso_inscricao']); endif; ?>
                 <?php if (!empty($erros['geral'])): ?><div class="alert alert-danger" role="alert"><?= htmlspecialchars($erros['geral'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
+                <?php if (!empty($erros['atletas'])): ?><div class="alert alert-danger" role="alert"><?= htmlspecialchars($erros['atletas'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                 <?php if ($inscricao['status'] === 'RECUSADA' && $inscricao['motivo_recusa']): ?><div class="alert alert-warning" role="alert"><strong>Motivo da recusa:</strong> <?= htmlspecialchars($inscricao['motivo_recusa'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                 <?php if ($inscricao['status'] === 'CONFIRMADA'): ?><div class="alert alert-success">Sua inscrição foi confirmada. O time já participa deste campeonato.</div><?php endif; ?>
                 <?php $somenteLeitura = in_array($inscricao['status'], ['ENVIADA','PAGAMENTO_ENVIADO','CONFIRMADA'], true); ?>
@@ -48,7 +58,7 @@
                     <?php endif; ?>
 
                     <h2 class="h4">Atletas</h2>
-                    <?php $linhas = $dados['atleta_nome'] ?? array_column(is_array($atletas) ? $atletas : [], 'nome'); $numeros = $dados['atleta_numero'] ?? array_column(is_array($atletas) ? $atletas : [], 'numero'); $posicoes = $dados['atleta_posicao'] ?? array_column(is_array($atletas) ? $atletas : [], 'posicao'); $cpfs = $dados['atleta_cpf'] ?? array_column(is_array($atletas) ? $atletas : [], 'cpf'); $datas = $dados['atleta_data_nascimento'] ?? array_column(is_array($atletas) ? $atletas : [], 'data_nascimento'); $linhasAtletas = max(1, count($linhas)); ?>
+                    <?php $atletasSalvos = is_array($atletas) ? $atletas : []; $linhas = is_array($dados['atleta_nome'] ?? null) ? $dados['atleta_nome'] : array_column($atletasSalvos, 'nome'); $numeros = is_array($dados['atleta_numero'] ?? null) ? $dados['atleta_numero'] : array_column($atletasSalvos, 'numero'); $posicoes = is_array($dados['atleta_posicao'] ?? null) ? $dados['atleta_posicao'] : array_column($atletasSalvos, 'posicao'); $cpfs = is_array($dados['atleta_cpf'] ?? null) ? $dados['atleta_cpf'] : array_column($atletasSalvos, 'cpf'); $datas = is_array($dados['atleta_data_nascimento'] ?? null) ? $dados['atleta_data_nascimento'] : array_column($atletasSalvos, 'data_nascimento'); $linhasAtletas = max(1, count($linhas)); ?>
                     <div class="d-grid gap-3" id="lista-atletas-inscricao">
                         <?php for ($indice = 0; $indice < $linhasAtletas; $indice++): ?>
                             <div class="border rounded p-3" data-atleta-row>

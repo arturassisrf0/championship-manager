@@ -218,3 +218,5 @@ Em bancos existentes, aplique `database/migration-fase3-inscricoes.sql`.
 O organizador gera o link de inscrição na aba **Inscrições** do gerenciamento. O link pode ter data limite e valor de inscrição. Equipes autenticadas preenchem time, escudo, atletas e consentimento LGPD. Pagamentos acima de zero exigem comprovante em JPG, PNG ou PDF.
 
 A confirmação pelo organizador cria o time e os atletas no campeonato. Inscrições recusadas mostram o motivo ao responsável. Somente inscrições confirmadas aparecem como campeonatos inscritos da equipe.
+
+Como a inscrição exige CPF e data de nascimento e permite camisa sem número, bancos existentes também precisam da `database/migration-fase4-atletas.sql`. Sem essa migração, o salvamento das inscrições pode falhar.

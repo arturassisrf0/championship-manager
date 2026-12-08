@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Core\UploadImagem;
 use App\Domain\ValidacaoCadastroCampeonato;
+use App\Models\CampeonatosModel;
 use App\Models\User;
 use App\Services\CadastroCampeonatoService;
 use PDO;
@@ -35,10 +36,29 @@ class CadastroCampeonatoController extends BaseCampeonatoController
         $dados = $this->validarDadosDoCadastro();
         $imagemUrl = $this->imagemDoCadastro();
         $idCampeonato = $this->registrarDadosDoCadastro($dados, $imagemUrl);
+        $linkGerado = $this->criarLinkInicialInscricao($idCampeonato);
 
         unset($_SESSION['dados_campeonato'], $_SESSION['sucesso_campeonato']);
-        $_SESSION['sucesso_gerenciamento'] = 'Campeonato criado. Próximo passo: cadastre os times e atletas.';
+        $_SESSION['sucesso_gerenciamento'] = $linkGerado
+            ? 'Campeonato criado. Compartilhe o link para as equipes se inscreverem.'
+            : 'Campeonato criado. Gere o link de inscrição na aba Inscrições.';
         $this->redirecionarGerenciamento($idCampeonato);
+    }
+
+    private function criarLinkInicialInscricao(int $idCampeonato): bool
+    {
+        $token = bin2hex(random_bytes(32));
+        $ok = (new CampeonatosModel())->salvarLinkInscricao(
+            $idCampeonato,
+            (int) $_SESSION['usuario_id'],
+            hash('sha256', $token),
+            null,
+            0.0
+        );
+        if ($ok) {
+            $_SESSION['link_inscricao'][$idCampeonato] = BASE_URL . '/inscricao/' . rawurlencode($token);
+        }
+        return $ok;
     }
 
     private function iniciarSessaoEPrepararCsrf(): void
@@ -219,7 +239,7 @@ class CadastroCampeonatoController extends BaseCampeonatoController
 
     private function redirecionarGerenciamento(int $idCampeonato): void
     {
-        header('Location: ' . BASE_URL . '/campeonatos/' . $idCampeonato . '/gerenciar');
+        header('Location: ' . BASE_URL . '/campeonatos/' . $idCampeonato . '/gerenciar#inscricoes');
         exit;
     }
 }
