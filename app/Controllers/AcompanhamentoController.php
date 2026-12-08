@@ -114,6 +114,16 @@ class AcompanhamentoController extends Controller
     public function adicionarEventoSumula(string $token): void
     {
         $this->iniciarSessaoEcsrf();
+        $rateLimiter = new \App\Core\RateLimiter($this->pdo);
+        $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+        $chave = 'sumula_' . $token . '_' . $ip;
+
+        if (!$rateLimiter->check($chave, 'SUMULA', 20, 60)) {
+            http_response_code(429);
+            echo 'Muitas tentativas.';
+            return;
+        }
+
         $model = new PartidasModel();
         $partida = $model->buscarPorTokenSumula(hash('sha256', $token));
         if (!$partida) { http_response_code(404); echo 'Link de súmula inválido ou revogado.'; return; }
@@ -129,7 +139,8 @@ class AcompanhamentoController extends Controller
             || $minuto === false || $minuto < 0 || $minuto > 200
             || !in_array($tipo, ['GOL', 'CARTAO_AMARELO', 'CARTAO_VERMELHO', 'FALTA'], true)
             || ($tipo !== 'FALTA' && $atleta === null)
-            || !$model->registrarEvento((int)$partida['id'], $atleta, $tipo, $minuto, $time === false ? null : $time)) {
+            || !$model->registrarEvento((int)$partida['id'], $atleta, $tipo, $minuto, $time === false ? null : $time, 'PUBLICO')) {
+            $rateLimiter->registrar($chave, 'SUMULA');
             $_SESSION['erro_sumula'] = 'Confira o formulário e tente novamente.';
         }
         header('Location: ' . BASE_URL . '/sumula-compartilhada/' . rawurlencode($token));
