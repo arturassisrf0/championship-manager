@@ -310,8 +310,19 @@ final class InscricaoController extends BaseCampeonatoController
             http_response_code(404);
             return;
         }
+        if (!StatusInscricao::podeConfirmar(
+            (string) $inscricao['status'],
+            (float) $inscricao['valor_inscricao'],
+            !empty($inscricao['comprovante_caminho'])
+        )) {
+            $_SESSION['erro_inscricoes'] = (float) $inscricao['valor_inscricao'] > 0
+                ? 'Para confirmar, a equipe precisa enviar o comprovante de pagamento junto com a inscrição.'
+                : 'Esta inscrição não está aguardando confirmação.';
+            $this->redirecionarInscricoes($cid);
+            return;
+        }
         if (!$model->confirmar($iid, (int) $_SESSION['usuario_id'])) {
-            $_SESSION['erro_inscricoes'] = 'Não foi possível confirmar. Confira o pagamento e os dados.';
+            $_SESSION['erro_inscricoes'] = 'Não foi possível confirmar a inscrição. Confira os dados do time e dos atletas e tente novamente.';
             $this->redirecionarInscricoes($cid);
             return;
         }
