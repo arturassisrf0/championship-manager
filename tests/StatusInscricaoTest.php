@@ -34,4 +34,32 @@ final class StatusInscricaoTest extends TestCase
             StatusInscricao::RECUSADA
         ));
     }
+
+    public function testConfirmacaoGratuitaPodeSerFeitaAposEnvio(): void
+    {
+        self::assertTrue(StatusInscricao::podeConfirmar(
+            StatusInscricao::ENVIADA,
+            0.0,
+            false
+        ));
+    }
+
+    public function testConfirmacaoPagaExigeComprovanteEnviado(): void
+    {
+        self::assertFalse(StatusInscricao::podeConfirmar(
+            StatusInscricao::ENVIADA,
+            10.0,
+            false
+        ));
+        self::assertFalse(StatusInscricao::podeConfirmar(
+            StatusInscricao::PAGAMENTO_ENVIADO,
+            10.0,
+            false
+        ));
+        self::assertTrue(StatusInscricao::podeConfirmar(
+            StatusInscricao::PAGAMENTO_ENVIADO,
+            10.0,
+            true
+        ));
+    }
 }

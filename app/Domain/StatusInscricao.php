@@ -22,6 +22,19 @@ final class StatusInscricao
         return in_array($proximo, $permitidas[$atual] ?? [], true);
     }
 
+    public static function podeConfirmar(string $status, float $valor, bool $temComprovante): bool
+    {
+        if (!in_array($status, [self::ENVIADA, self::PAGAMENTO_ENVIADO], true)) {
+            return false;
+        }
+
+        if ($valor > 0) {
+            return $status === self::PAGAMENTO_ENVIADO && $temComprovante;
+        }
+
+        return true;
+    }
+
     public static function etiqueta(string $status): string
     {
         return match ($status) {

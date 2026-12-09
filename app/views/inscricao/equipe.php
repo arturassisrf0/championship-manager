@@ -30,12 +30,16 @@
             </header>
             <div class="registration-body">
                 <div class="alert alert-info" role="note">
+                    <strong>Valor da inscrição:</strong>
+                    <?= (float) $campeonato['valor_inscricao'] > 0
+                        ? 'R$ ' . number_format((float) $campeonato['valor_inscricao'], 2, ',', '.')
+                        : 'Gratuita' ?>.
                     <strong>O que fazer:</strong>
                     preencha os dados do time e de cada atleta, aceite o uso dos dados e clique em <strong>Salvar rascunho</strong>.
                     Depois, clique em <strong>Enviar inscrição</strong> para encaminhar ao organizador.
                     O time só será incluído no campeonato após a confirmação do organizador.
                     <?php if ((float) $campeonato['valor_inscricao'] > 0): ?>
-                        O valor é R$ <?= number_format((float) $campeonato['valor_inscricao'], 2, ',', '.') ?>; anexe o comprovante antes de enviar.
+                        Anexe o comprovante antes de enviar.
                     <?php endif; ?>
                 </div>
                 <?php if (!empty($_SESSION['sucesso_inscricao'])): ?><div class="alert alert-success" role="status"><?= htmlspecialchars($_SESSION['sucesso_inscricao'], ENT_QUOTES, 'UTF-8') ?></div><?php unset($_SESSION['sucesso_inscricao']); endif; ?>

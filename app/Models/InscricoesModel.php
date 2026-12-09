@@ -214,18 +214,27 @@ final class InscricoesModel
     {
         try {
             $this->pdo->beginTransaction();
-            $inscricao = $this->buscarPorIdDoOrganizador($idInscricao, $idOrganizador);
+            $stmtInscricao = $this->pdo->prepare(
+                'SELECT i.*, c.valor_inscricao, c.nome AS nome_campeonato
+                 FROM tb_inscricoes i
+                 JOIN tb_campeonatos c ON c.id = i.id_campeonato
+                 WHERE i.id = :inscricao AND c.id_organizador = :organizador
+                 FOR UPDATE OF i'
+            );
+            $stmtInscricao->execute([
+                ':inscricao' => $idInscricao,
+                ':organizador' => $idOrganizador,
+            ]);
+            $inscricao = $stmtInscricao->fetch(PDO::FETCH_ASSOC);
             if (!is_array($inscricao)) {
                 $this->pdo->rollBack();
                 return false;
             }
-            $statusAtual = (string) $inscricao['status'];
-            $valor = (float) $inscricao['valor_inscricao'];
-            if ($valor > 0 && $statusAtual !== StatusInscricao::PAGAMENTO_ENVIADO) {
-                $this->pdo->rollBack();
-                return false;
-            }
-            if (!in_array($statusAtual, [StatusInscricao::ENVIADA, StatusInscricao::PAGAMENTO_ENVIADO], true)) {
+            if (!StatusInscricao::podeConfirmar(
+                (string) $inscricao['status'],
+                (float) $inscricao['valor_inscricao'],
+                !empty($inscricao['comprovante_caminho'])
+            )) {
                 $this->pdo->rollBack();
                 return false;
             }
@@ -273,13 +282,18 @@ final class InscricoesModel
             $update = $this->pdo->prepare(
                 'UPDATE tb_inscricoes
                  SET status = :confirmada, id_time_confirmado = :time, atualizado_em = NOW()
-                 WHERE id = :inscricao'
+                 WHERE id = :inscricao AND status = :status_enviada'
             );
             $update->execute([
                 ':confirmada' => StatusInscricao::CONFIRMADA,
                 ':time' => $idTime,
                 ':inscricao' => $idInscricao,
+                ':status_enviada' => $inscricao['status'],
             ]);
+            if ($update->rowCount() !== 1) {
+                $this->pdo->rollBack();
+                return false;
+            }
             $this->pdo->commit();
             return true;
         } catch (PDOException $e) {
