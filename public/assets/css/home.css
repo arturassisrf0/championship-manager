@@ -65,7 +65,7 @@ body.bg-home {
 .internal-breadcrumb { display: flex; flex-wrap: wrap; gap: .4rem; margin: .25rem 0 0; padding: 0; color: var(--muted); font-size: .9rem; list-style: none; }
 .internal-breadcrumb li + li::before { content: ">"; margin-right: .4rem; color: #64748b; }
 .internal-breadcrumb a { color: #18395f; }
-.tv-access-bar { position: sticky; top: .5rem; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-bottom: 1.25rem; padding: .8rem 1rem; color: #fff; background: var(--navy-900); border: 1px solid #46617f; border-radius: .8rem; box-shadow: 0 .4rem 1rem rgba(3, 32, 69, .2); }
+.tv-access-bar { position:relative; top: .5rem; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-bottom: 1.25rem; padding: .8rem 1rem; color: #fff; background: var(--navy-900); border: 1px solid #46617f; border-radius: .8rem; box-shadow: 0 .4rem 1rem rgba(3, 32, 69, .2); }
 .tv-access-bar .btn { min-height: 44px; }
 .tv-access-button { min-width: 11rem; font-weight: 800; }
 .tv-access-button {
