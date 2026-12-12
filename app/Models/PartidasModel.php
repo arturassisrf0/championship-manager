@@ -418,7 +418,7 @@ class PartidasModel
         }
     }
 
-    public function registrarEvento(int $idPartida, ?int $idAtleta, string $tipo, int $minuto, ?int $idTimeInformado = null): bool
+    public function registrarEvento(int $idPartida, ?int $idAtleta, string $tipo, int $minuto, ?int $idTimeInformado = null, string $origem = 'ORGANIZADOR'): bool
     {
         global $pdo;
 
@@ -427,7 +427,7 @@ class PartidasModel
 
             $status = $pdo->prepare('SELECT status FROM tb_partidas WHERE id = :id FOR UPDATE');
             $status->execute([':id' => $idPartida]);
-            if ($status->fetchColumn() === 'FINALIZADA') { $pdo->rollBack(); return false; }
+            if ($status->fetchColumn() !== 'EM_ANDAMENTO') { $pdo->rollBack(); return false; }
 
             $idTimeAtleta = null;
             if ($idAtleta !== null) {
@@ -466,8 +466,8 @@ class PartidasModel
             $periodo = (int) $periodoStmt->fetchColumn();
 
             $stmtEvento = $pdo->prepare(
-                'INSERT INTO tb_eventos_partida (id_atleta, id_partida, tipo, minuto, periodo, id_time)
-                 VALUES (:id_atleta, :id_partida, :tipo, :minuto, :periodo, :id_time)'
+                'INSERT INTO tb_eventos_partida (id_atleta, id_partida, tipo, minuto, periodo, id_time, origem)
+                 VALUES (:id_atleta, :id_partida, :tipo, :minuto, :periodo, :id_time, :origem)'
             );
             $stmtEvento->execute([
                 ':id_atleta' => $idAtleta,
@@ -476,6 +476,7 @@ class PartidasModel
                 ':minuto' => $minuto,
                 ':periodo' => $periodo,
                 ':id_time' => $idTimeAtleta,
+                ':origem' => $origem
             ]);
 
             if ($tipo === 'GOL') {

@@ -26,23 +26,6 @@ class AuthController extends Controller
         $this->renderRegister();
     }
 
-    public function buscarPorId(string $id): void
-    {
-        $this->exigirLogin();
-
-        $usuario = (new User())->BuscarPorId((int) $id);
-
-        if (!$usuario) {
-            http_response_code(404);
-            echo 'Usuário não encontrado';
-            return;
-        }
-
-        unset($usuario['senha']);
-
-        header('Content-Type: application/json');
-        echo json_encode($usuario);
-    }
 
     public function register(): void
     {
@@ -97,18 +80,29 @@ class AuthController extends Controller
     public function login(): void
     {
         $this->iniciarSessao();
+        $rateLimiter = $this->getRateLimiter();
+        $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+        $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+        $chave = 'login_' . $email . '_' . $ip;
+
+        if (!$rateLimiter->check($chave, 'LOGIN', 5, 300)) {
+            http_response_code(429);
+            echo 'Muitas tentativas. Tente novamente em 5 minutos.';
+            exit;
+        }
+
         if (!$this->validarTokenCsrf()) {
+            $rateLimiter->registrar($chave, 'LOGIN');
             $_SESSION['erro_login'] = 'A sessão expirou. Tente novamente.';
             header('Location: ' . BASE_URL . '/login');
             exit;
         }
 
-        $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
         $senha = is_string($_POST['senha'] ?? null) ? $_POST['senha'] : '';
-
         $usuario = (new User())->BuscarPorEmail($email);
 
         if (!$usuario || !password_verify($senha, $usuario['senha'])) {
+            $rateLimiter->registrar($chave, 'LOGIN');
             $_SESSION['erro_login'] = 'E-mail ou senha inválidos';
             header('Location: ' . BASE_URL . '/login');
             exit;
@@ -144,14 +138,26 @@ class AuthController extends Controller
     public function forgotSend(): void
     {
         $this->iniciarSessao();
+        $rateLimiter = $this->getRateLimiter();
+        $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+        $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+        $chave = 'forgot_' . $email . '_' . $ip;
+
+        if (!$rateLimiter->check($chave, 'FORGOT', 3, 3600)) {
+            http_response_code(429);
+            echo 'Muitas tentativas. Tente novamente mais tarde.';
+            exit;
+        }
+
         if (!$this->validarTokenCsrf()) {
+            $rateLimiter->registrar($chave, 'FORGOT');
             $_SESSION['erro_forgot'] = 'A sessão expirou. Tente novamente.';
             header('Location: ' . BASE_URL . '/esqueci-senha');
             exit;
         }
-        $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $rateLimiter->registrar($chave, 'FORGOT');
             $_SESSION['erro_forgot'] = 'Informe um e-mail válido.';
             header('Location: ' . BASE_URL . '/esqueci-senha');
             exit;
@@ -162,8 +168,11 @@ class AuthController extends Controller
             $token = $userModel->CriarTokenReset($email);
 
             if ($token !== false) {
-                $link = $this->urlBase() . '/redefinir-senha?token=' . $token;
-                (new Mailer())->sendPasswordReset($email, $link);
+                $url = $this->urlBase();
+                if ($url !== '') {
+                    $link = $url . '/redefinir-senha?token=' . $token;
+                    (new Mailer())->sendPasswordReset($email, $link);
+                }
             }
         }
         $_SESSION['sucesso_forgot'] = 'Se o e-mail estiver cadastrado, enviamos um link de redefinição. (verifique a caixa de Spam)';
@@ -230,8 +239,12 @@ class AuthController extends Controller
 
     private function urlBase(): string
     {
-        $esquema = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        return $esquema . '://' . $_SERVER['HTTP_HOST'] . BASE_URL;
+        if (!empty($_ENV['APP_URL'])) {
+            return $_ENV['APP_URL'];
+        }
+        
+        error_log('APP_URL não configurada no .env');
+        return '';
     }
 
     public function logout(): void
@@ -254,21 +267,21 @@ class AuthController extends Controller
         exit;
     }
 
-    private function iniciarSessao(): void
+    protected function iniciarSessao(): void
     {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
     }
 
-    private function garantirTokenCsrf(): void
+    protected function garantirTokenCsrf(): void
     {
         if (empty($_SESSION['csrf_token'])) {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         }
     }
 
-    private function validarTokenCsrf(): bool
+    protected function validarTokenCsrf(): bool
     {
         $this->garantirTokenCsrf();
         $token = $_POST['csrf_token'] ?? '';
