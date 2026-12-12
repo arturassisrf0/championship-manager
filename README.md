@@ -6,8 +6,41 @@ O projeto está sendo desenvolvido com **PHP**, **PostgreSQL** e uma arquitetura
 
 ---
 
+## Telas do sistema
+
+> **Dica:** Sugestão de caminho para salvar as capturas no repositório: `docs/screenshots/` (ajuste os caminhos se salvar em outra pasta).
+
+### Cadastro e acesso
+
+<img width="1917" height="972" alt="Captura de tela 2026-12-11 215726" src="https://github.com/user-attachments/assets/b85b4966-70ea-46a0-8c79-ca2450cbaf08" />
+
+
+
+### Painel de campeonatos
+
+<img width="1917" height="977" alt="Captura de tela 2026-12-11 215529" src="https://github.com/user-attachments/assets/1eccfb39-f100-44e9-b575-00ab66fc309c" />
+
+
+### Times e atletas
+
+<img width="1917" height="973" alt="Captura de tela 2026-12-11 215552" src="https://github.com/user-attachments/assets/daa0d6ab-f4e1-4142-9b18-76b1b855e57a" />
+
+
+### Sorteio de confrontos
+
+<img width="1917" height="977" alt="Captura de tela 2026-12-11 215632" src="https://github.com/user-attachments/assets/182212c6-6221-4712-8679-2e4959a45b51" />
+
+
+### Rodadas e partidas
+
+<img width="1917" height="977" alt="Captura de tela 2026-12-11 215652" src="https://github.com/user-attachments/assets/2f88569a-1ec7-4e12-a7f1-00da5815244e" />
+
+
+---
+
 ## Sumário
 
+- [Telas do sistema](#telas-do-sistema)
 - [Funcionalidades](#funcionalidades)
 - [Tecnologias utilizadas](#tecnologias-utilizadas)
 - [Arquitetura do projeto](#arquitetura-do-projeto)
@@ -304,3 +337,4 @@ A aplicação deve ser executada e validada em um ambiente configurado para conf
 
 - **GitHub:** [@arturassisrf0](https://github.com/arturassisrf0)
 - **Repositório:** Championship Manager
+```
